@@ -1,6 +1,6 @@
 ---
 title: Page links
-weight: 7
+weight: 8
 description: Link to a page by its source file, so links keep working when a page moves.
 ---
 
@@ -71,9 +71,9 @@ The built `guide/intro/index.html` holds:
 
 A Markdown link gets only the base path, such as `/sub/`, so the built site stays portable between hosts.
 
-## Link from a layout or an include
+## Link from a layout or a module
 
-A layout, an include, or a block can't use Markdown link syntax, so call `url_for()` instead.
+A layout, a module, or a block can't use Markdown link syntax, so call `url_for()` instead.
 It takes the same forms, which is how you link from outside Markdown, such as a navigation bar:
 
 ```html
@@ -84,9 +84,12 @@ It takes the same forms, which is how you link from outside Markdown, such as a 
 With the `base_url` above, `url_for("@/guide/next.md")` gives `https://example.test/sub/guide/next/`.
 A path that isn't a source link, such as `url_for("/style.css")`, is joined to `base_url` as it is.
 
-A relative path in `url_for()` resolves against the page being built, including inside an include or layout that the page uses.
-Use `@/` in includes and layouts that several folders share.
+A relative path in `url_for()` resolves against the page being built, including inside a layout or a module function that the page uses.
+Use `@/` in layouts and modules that several folders share.
 A relative path in the output of `markdown()` resolves the same way.
+
+An [include](@/guide/includes.md) can use Markdown links, but none of its links can be relative, whether in Markdown, in `url_for()`, or in the output of `markdown()`.
+An include renders once for many pages, so a relative link has no single page to be relative to, and Reuben reports it as an error.
 
 Outside a page being built, such as in a `data/` file, `url_for()` and `markdown()` can't resolve a source link, so a source link there is an error.
 

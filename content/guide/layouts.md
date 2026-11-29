@@ -1,6 +1,6 @@
 ---
 title: Layouts
-weight: 6
+weight: 7
 description: Wrap pages in HTML, choose a layout per page or folder, and publish non-Markdown pages.
 ---
 
@@ -69,7 +69,7 @@ A layout reads the same names as a page's blocks, and one more:
 | `data`        | The files in `data/`. Refer to [Data](@/guide/data.md).                       |
 | `collections` | Every collection. Refer to [Collections](@/guide/collections.md).             |
 
-A layout also sees every variable the page's [sidecar script](@/guide/sidecars.md) and setup blocks created, and it can call every [include](@/guide/includes.md) function and built-in helper.
+A layout also sees every variable the page's [sidecar script](@/guide/sidecars.md) and setup blocks created, and it can call the [modules](@/guide/modules.md) the page binds, every built-in helper, and `include()`.
 
 A layout can use `{% %}` setup blocks as well as `{{ }}` output blocks.
 Output is escaped as HTML, so `{{ page.title }}` is safe in text and in attributes.

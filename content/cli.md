@@ -10,6 +10,47 @@ Every command takes `-h` and `--help`.
 `reuben --version` and `reuben -V` print the version.
 Every command that reads a site takes `--root <ROOT>`, the site root, which defaults to `.`.
 
+## reuben new
+
+```sh
+reuben new [OPTIONS] <PATH>
+```
+
+`reuben new` creates a minimal site in a new or empty folder, creating any missing parent folders.
+
+| Option   | What it does                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------------- |
+| `<PATH>` | The folder to create the site in.                                                                  |
+| `--npm`  | Also writes a `package.json` that pins the version of Reuben that ran the command, for `npm install`. |
+
+It writes `reuben.toml`, `content/index.md`, and a `.gitignore` that leaves out the build output, then prints what to run next:
+
+```text
+Created a site in my-site
+  reuben.toml
+  content/index.md
+  .gitignore
+Initialised a Git repository.
+
+Next steps:
+  cd my-site
+  reuben serve
+```
+
+With `--npm`, it also writes `package.json`, with `dev`, `build`, and `check` scripts, and adds `node_modules/` to `.gitignore`.
+Its next steps are then `npm install` and `npm run dev`.
+
+`reuben new` runs `git init` when `git` is on the `PATH`, and makes no commit.
+Without `git`, it prints a note and still succeeds.
+
+It refuses a folder that already has files in it, and a path that is a file, before it writes anything:
+
+```text
+Error: `my-site` already exists and isn't empty: choose a new folder or empty this one
+```
+
+If it fails partway, it removes only what it created.
+
 ## reuben build
 
 ```sh
@@ -74,7 +115,7 @@ Reuben prints the address when the server starts:
 Serving at http://127.0.0.1:1111
 ```
 
-It watches `content/`, `includes/`, `layouts/`, `data/`, and `static/`, the theme folder, `reuben.toml`, every `reuben.<name>.toml`, and the files that `include` pulls in.
+It watches `content/`, `includes/`, `modules/`, `layouts/`, `data/`, and `static/`, the theme folder, `reuben.toml`, every `reuben.<name>.toml`, and the files that `include` pulls in.
 After each rebuild it prints `Rebuilt 2 pages in 1 ms`.
 If a rebuild fails, Reuben prints the errors and keeps serving the last good build.
 If the first build fails, the server doesn't start and Reuben exits with status 1.
@@ -120,7 +161,7 @@ reuben explain [OPTIONS] <PAGE>
 | `--root <ROOT>` | The site root. Default `.`.                                  |
 | `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
 
-The list covers the page's front matter and computed names, `site`, `data`, `collections`, the variables a sidecar script sets (a `.rhai` file next to the page, with the same name, that runs before the page's blocks), the functions your includes define, and the built-in helpers.
+The list covers the page's front matter and computed names, `site`, `data`, `collections`, the variables a sidecar script sets (a `.rhai` file next to the page, with the same name, that runs before the page's blocks), the functions your modules define, and the built-in helpers.
 It also finds draft pages.
 Here is the output for the `guide/intro.md` page described above, in a site whose `reuben.toml` is:
 

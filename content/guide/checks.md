@@ -1,6 +1,6 @@
 ---
 title: Accessibility checks
-weight: 8
+weight: 9
 description: The 12 accessibility rules Reuben checks on every build, and how to switch each one off.
 ---
 

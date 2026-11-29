@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Every reuben.toml key, front matter field, _dir.toml default and command-line flag in Reuben 0.2.0.
+description: Every reuben.toml key, front matter field, _dir.toml default and command-line flag in Reuben.
 ---
 
 This page is the reference for what you can set in a Reuben site and how you run Reuben.
@@ -26,7 +26,7 @@ Found 1 error in 1 file
 | ------------- | ---------------- | ------------ | -------------------------------------------------------------------- |
 | `title`       | text             | empty        | The site title, available to scripts as `site.title`.                |
 | `base_url`    | text             | `"/"`        | The address the site is served from, available as `site.base_url`.   |
-| `theme`       | path             | none         | A folder of layouts, includes, and static files.                      |
+| `theme`       | path             | none         | A folder of layouts, modules, includes, and static files.            |
 | `params`      | table            | empty        | Your own values, available to scripts as `site.params`.              |
 | `collections` | table of tables  | none         | Settings for the top-level folders of `content/`.                    |
 | `sitemap`     | true or false    | `false`      | Whether Reuben writes `sitemap.xml`.                                 |
@@ -347,6 +347,7 @@ In YAML front matter, only `true` and `false` count as booleans, so `on` and `of
 | `layout`      | text          | The name of the layout that wraps the page.                                                     |
 | `weight`      | integer       | A number for ordering pages. Set a collection's `sort` to `weight` to use it.                   |
 | `a11y`        | table         | `disable`, a list of accessibility rule ids to switch off for this page.                        |
+| `modules`     | list          | More [modules](@/guide/modules.md) for this page to call, added to the ones its folders bind.   |
 
 A missing title is an error:
 
@@ -417,6 +418,15 @@ Defaults layer from the outside in.
 The `_dir.toml` in `content/` applies first, then the one in each folder on the way down, and the page's own front matter applies last.
 Tables merge key by key, and any other value replaces the one before it.
 A `title` can come from a `_dir.toml`, so pages in that folder don't need their own.
+
+`modules` is the exception: each `_dir.toml` adds its list to the ones above it, and a nearer folder wins when two bind the same name.
+
+```toml
+# content/shop/_dir.toml
+modules = ["price", { path = "card", as = "cards" }, "./discounts.rhai"]
+```
+
+[Modules](@/guide/modules.md#bind-a-module-to-a-folder) explains each kind of entry.
 
 A `draft` in a `_dir.toml` must be `true` or `false`, or Reuben reports this error:
 

@@ -3,22 +3,23 @@ title: Theming
 description: How Reuben themes work, what a theme folder holds, and how a site overrides its theme.
 ---
 
-A theme is a folder of layouts, includes, and static files that gives a site its look.
+A theme is a folder of layouts, modules, includes, and static files that gives a site its look.
 This page explains what goes in a theme folder, how Reuben combines a theme with your site, and how your site overrides it.
 It covers Reuben {{ data.release.version }}.
 You need a site that builds, so start with the [Quickstart](@/quickstart.md) if you don't have one.
 
 ## What a theme holds
 
-A theme folder has the same three folders that a site can have:
+A theme folder has the same four folders that a site can have:
 
 | Folder      | What it holds                                                        |
 | ----------- | -------------------------------------------------------------------- |
 | `layouts/`  | HTML layouts that wrap pages.                                        |
-| `includes/` | Rhai files (`.rhai`) whose functions layouts and pages can call.     |
+| `modules/`  | Rhai files (`.rhai`) of functions that layouts and pages can call.   |
+| `includes/` | Pieces of Markdown that layouts and pages can pull in.               |
 | `static/`   | Files that Reuben copies to the root of the output, such as CSS.     |
 
-All three are optional.
+All four are optional.
 Reuben reads nothing else from a theme folder.
 
 For example, a theme in a folder named `theme` looks like this:
@@ -28,10 +29,10 @@ my-site/
 ├── content/
 ├── reuben.toml
 └── theme/
-    ├── includes/
-    │   └── footer.rhai
     ├── layouts/
     │   └── default.html
+    ├── modules/
+    │   └── footer.rhai
     └── static/
         └── style.css
 ```
@@ -52,7 +53,7 @@ If the path isn't a folder, Reuben stops the build and names it:
 error: reuben.toml: config: theme `./nope` is not a directory
 ```
 
-A site without a `theme` setting can still have its own `layouts/`, `includes/`, and `static/` folders.
+A site without a `theme` setting can still have its own `layouts/`, `modules/`, `includes/`, and `static/` folders.
 They work the same way.
 A theme only adds a second place for Reuben to look.
 
@@ -78,10 +79,13 @@ This is `theme/layouts/default.html` for the theme above:
 <main>
 {{ content }}
 </main>
-{{ footer() }}
+{{ import "footer" as footer; footer::footer() }}
 </body>
 </html>
 ```
+
+The last block imports the theme's `footer` module and calls its `footer()` function.
+The next section explains why the import is in the block.
 
 A layout can read these names:
 
@@ -93,7 +97,7 @@ A layout can read these names:
 | `data`        | The files in `data/`.                                                              |
 | `collections` | Every collection, by name.                                                         |
 
-A layout can also call any include function and any built-in helper, and it sees the variables a page's sidecar script sets.
+A layout can also call the modules the page binds and any built-in helper, and it sees the variables a page's sidecar script sets.
 A [sidecar script](@/guide/sidecars.md) is a `.rhai` file next to a page, with the same name, that runs before the page's blocks and whose top-level variables the page can use.
 
 The output of a `{{ }}` block is escaped as HTML, so `{{ page.title }}` is safe to use in text and attributes.
@@ -103,19 +107,22 @@ To output HTML you built yourself, wrap it in the `raw()` helper.
 The layout is also where you add the `<main>` landmark, the `lang` attribute, and a `<title>`.
 Reuben's accessibility checks look for them in the built page, as the rules `main-landmark`, `html-lang`, and `page-title`.
 
-## Write an include
+## Write a module
 
-An [include](@/guide/includes.md) is a Rhai file in `includes/` that defines functions.
-Reuben loads every `.rhai` file directly in the folder, not in subfolders, before it renders any page.
-Any layout or page can then call the functions.
-
-This is `theme/includes/footer.rhai`, which defines the `footer()` function that the layout above calls:
+A [module](@/guide/modules.md) is a Rhai file in `modules/` that defines functions.
+This is `theme/modules/footer.rhai`, which defines the `footer()` function that the layout above calls:
 
 ```rhai
 fn footer() {
     raw("<footer>Theme footer</footer>")
 }
 ```
+
+A page calls a module once its folder's `_dir.toml` binds it, and a layout can call the modules of the page it renders.
+A theme can't count on every site binding the theme's modules, so the theme's layouts import them instead.
+In a layout, an `import` serves only the block it's in, so each block that calls a module starts with its own `import`.
+
+The theme can also have an `includes/` folder of [includes](@/guide/includes.md), which its layouts and the site's pages pull in with `include()`.
 
 ## Add static files
 
@@ -247,12 +254,13 @@ Each kind of file has its own rule.
 | Kind     | Rule                                                                                                                      |
 | -------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Layouts  | Reuben looks in the site's `layouts/` first and uses the theme's layout only when the site has none of that name.         |
-| Includes | Reuben loads the theme's includes first and the site's after. A site function replaces a theme function with the same name and the same number of parameters. |
+| Modules  | A file in the site's `modules/` replaces the theme's module at the same path.                                             |
+| Includes | A file in the site's `includes/` replaces the theme's include at the same path.                                           |
 | Static   | A file in the site's `static/` replaces a theme file at the same path.                                                    |
 
-To override one include, define a function with the same name and the same number of parameters in the site's `includes/` folder.
-A site file with the same name as a theme file doesn't replace the theme file as a whole, and the theme file's other functions stay available.
-This `includes/footer.rhai` replaces the theme's `footer()`:
+To override a module, put a file at the same path in the site's `modules/` folder.
+The site's file replaces the theme's file as a whole, so it must define every function from the theme's file that the site's pages and the theme's layouts still call.
+This `modules/footer.rhai` replaces the theme's `footer` module:
 
 ```rhai
 fn footer() {
@@ -276,14 +284,14 @@ layout: wide
 # Wide
 ```
 
-Run `reuben explain` on any page to see which include won.
-It lists each include function as `name/arity`, then its parameters, then the file and line that declare it:
+Run `reuben explain` on any page to see which file a function comes from.
+It lists each module function as `name/arity`, then its parameters, then the file and line that declare it:
 
 ```text
-footer/0         ()                                                               includes/footer.rhai:1
+footer/0         ()                                                                      modules/footer.rhai:1
 ```
 
-Here `()` means that `footer` takes no parameters.
+Here `()` means that `footer` takes no parameters, and `modules/footer.rhai` shows that the site's file won.
 
 ## When no layout exists
 
@@ -295,5 +303,5 @@ It adds the page's title as an `h1` unless the body already has its own.
 ## What Reuben doesn't read
 
 Reuben {{ data.release.version }} has no theme manifest.
-It never reads a `theme.toml` file, so a `theme.toml` in a theme folder has no effect.
+It never reads a `theme.toml` file, so a `theme.toml` in a theme folder has no effect, and a theme can't bind its modules to the site's pages.
 A theme's name, version, and license belong in the theme's own README.

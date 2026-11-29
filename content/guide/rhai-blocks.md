@@ -108,7 +108,7 @@ Every block on a page can read these names:
 | `data`        | The files in `data/`. Refer to [Data](@/guide/data.md).                     |
 | `collections` | Every collection. Refer to [Collections](@/guide/collections.md).           |
 
-A block can also use the variables the page's [sidecar script](@/guide/sidecars.md) sets, every function from [Includes](@/guide/includes.md), and these built-in helpers:
+A block can also use the variables the page's [sidecar script](@/guide/sidecars.md) sets, the functions of the [modules](@/guide/modules.md) the page binds, and these built-in helpers:
 
 | Helper                    | What it does                                                                 |
 | ------------------------- | ---------------------------------------------------------------------------- |
@@ -120,6 +120,7 @@ A block can also use the variables the page's [sidecar script](@/guide/sidecars.
 | `url_for(path)`           | Gives the URL of a page, from its source file. Refer to [Page links](@/guide/linking.md). |
 | `asset(path)`             | Gives the URL of a static file, hashed when `[assets] hash` is on. Refer to [Link to static files](@/theming.md#link-to-static-files). |
 | `format_date(date, format)` | Formats a date, such as `format_date(page.date, "%B %Y")`.                  |
+| `include(name, params)`   | Pulls in an include with a map of parameters, or `include(name)` without. Refer to [Includes](@/guide/includes.md). |
 
 ## Show a block without running it
 
