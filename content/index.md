@@ -3,6 +3,7 @@ title: Reuben
 head_title: "Reuben: the tastiest static site generator"
 description: "The tastiest static site generator: Markdown with Rhai scripting, accessibility checks, and every build error in one run."
 layout: home
+modules: [logo, sandwich]
 ---
 
 <script type="application/ld+json">
@@ -22,8 +23,8 @@ layout: home
 
 <div class="hero">
 <div class="hero-art">
-{{ logo() }}
-{{ sandwich() }}
+{{ logo::logo() }}
+{{ sandwich::sandwich() }}
 </div>
 
 # The tastiest static site generator.

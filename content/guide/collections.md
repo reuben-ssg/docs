@@ -1,6 +1,6 @@
 ---
 title: Collections
-weight: 5
+weight: 6
 description: Turn a top-level folder of pages into a sorted list and a tree that layouts can read.
 ---
 
@@ -177,7 +177,7 @@ A folder that has an `index.md` takes its title and URL from that page.
 A folder without one has the folder's name as its `title` and an empty `url`.
 The `archive` folder in the example has no `index.md`, so its node has the title `archive` and an empty `url`.
 
-This include turns a node's children into nested lists:
+This module, `modules/outline.rhai`, turns a node's children into nested lists:
 
 ```rhai
 // Turns the `children` of a collection's tree into nested lists.
@@ -193,18 +193,18 @@ fn outline(children) {
 }
 ```
 
-The [include](@/guide/includes.md) calls itself for each folder.
-A page outputs its result with `raw()`:
+The function calls itself for each folder.
+A page whose folder binds the [module](@/guide/modules.md) outputs its result with `raw()`:
 
 ```markdown
-{{ raw(outline(collections.blog.tree.children)) }}
+{{ raw(outline::outline(collections.blog.tree.children)) }}
 ```
 
 ```html
 <ul><li>Second post</li><li>First post</li><li>archive<ul><li>Old post</li></ul></li></ul>
 ```
 
-A theme can build a sidebar from the tree with an include like this one; this site's theme does.
+A theme can build a sidebar from the tree with a module like this one; this site's theme does.
 
 ## Errors
 

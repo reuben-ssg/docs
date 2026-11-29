@@ -1,6 +1,6 @@
 ---
 title: Explain a page
-weight: 9
+weight: 10
 description: List every name a page can use, with its value and the file and line that set it.
 ---
 
@@ -27,12 +27,12 @@ Add `--root <ROOT>` to explain a site in another folder, and `--env <name>` to m
 
 ## Read the output
 
-This example site has a `reuben.toml`, a `data/menu.json`, an include, a `_dir.toml`, and a sidecar script:
+This example site has a `reuben.toml`, a `data/menu.json`, a module, a `_dir.toml`, and a sidecar script:
 
 ```text
 reuben.toml
 data/menu.json
-includes/badge.rhai
+modules/badge.rhai
 content/docs/_dir.toml
 content/docs/order.md
 content/docs/order.rhai
@@ -44,7 +44,7 @@ content/docs/order.rhai
 [{ "name": "Reuben", "price": 12 }, { "name": "Pickle plate", "price": 6 }]
 ```
 
-`includes/badge.rhai` defines one function:
+The [module](@/guide/modules.md) `modules/badge.rhai` defines one function:
 
 ```rhai
 fn badge(text) {
@@ -65,10 +65,11 @@ author = "Ada"
 sort = "weight"
 ```
 
-The folder default, `content/docs/_dir.toml`, sets a field of your own:
+The folder default, `content/docs/_dir.toml`, sets a field of your own and binds the module:
 
 ```toml
 audience = "customers"
+modules = ["badge"]
 ```
 
 The page, `content/docs/order.md`, has front matter and one block:
@@ -79,7 +80,7 @@ title: Ordering
 weight: 2
 description: How to place an order.
 ---
-{{ badge("new") }} The cheapest dish costs {{ cheapest.price }}.
+{{ badge::badge("new") }} The cheapest dish costs {{ cheapest.price }}.
 ```
 
 The sidecar, `content/docs/order.rhai`, sets `cheapest`:
@@ -109,7 +110,7 @@ site.params.author  "Ada"                                                       
 data.menu           [2 items]                                                               data/menu.json
 collections.docs    1 page                                                                  collection docs
 cheapest            #{"name": "Pickle plate", "price": 6}                                   content/docs/order.rhai:1
-badge/1             (text)                                                                  includes/badge.rhai:1
+badge/1             (text)                                                                  modules/badge.rhai:1
 helpers             raw, escape, markdown, sort_by, load_data, url_for, format_date, asset  built-in
 ```
 
@@ -132,8 +133,8 @@ Each group of rows tells you something:
 - `data.*` rows hold one row for each data file, and for each [data script](@/guide/data.md).
 - `collections.*` rows list each [collection](@/guide/collections.md) with its page count.
 - Rows with no prefix are variables from the page's [sidecar script](@/guide/sidecars.md), such as `cheapest`.
-- `name/arity` rows are [include](@/guide/includes.md) functions, such as `badge/1`.
-  The number is how many parameters the function takes, and the parentheses list their names.
+- `name/arity` rows are functions from the site's and the theme's [modules](@/guide/modules.md), such as `badge/1`.
+  The number is how many parameters the function takes, the parentheses list their names, and the source names the module's file.
 - The last row lists the built-in helpers.
 
 The value column shows each value in its Rhai form, so text has quotes and a map starts with `#{`.
@@ -149,7 +150,7 @@ That is how you find a misspelled field: `{{ page.titel }}` prints nothing, and 
 A value that comes from the wrong place shows in the source column.
 If a page's `description` is the folder's, the source says `_dir.toml`, and the page needs its own `description`.
 
-Reuben builds the page to explain it, so errors in the page, its sidecar script, its `_dir.toml` files, the includes, and the data appear too.
+Reuben builds the page to explain it, so errors in the page, its sidecar script, its `_dir.toml` files, its modules and includes, and the data appear too.
 When the page can't build, `reuben explain` prints the names it found, then the errors, and exits with status 1.
 This is a page whose sidecar reads past the end of a list:
 

@@ -1,5 +1,7 @@
 // The document head, page title, site sidebar, breadcrumb, "on this page" list and footer.
 
+import "nav_data" as nav_data;
+
 fn head(page, site) {
     // `head_title` in front matter replaces the whole <title>, for pages such as a home page.
     let title = escape(site.title);
@@ -100,7 +102,7 @@ fn tree_list(children, current) {
 // One `<details>` serves both widths: collapsed above the content on narrow screens, and on wide screens the CSS
 // hides the summary and shows the contents as a sticky sidebar.
 fn site_nav(page, site, collections) {
-    let items = nav_items(site, collections);
+    let items = nav_data::nav_items(site, collections);
     if items.len() == 0 {
         return ();
     }
@@ -156,7 +158,7 @@ fn breadcrumb(page, collections) {
         }
         let next = ();
         for child in node.children {
-            if child.is_dir && page.path.starts_with(tree_dir(child) + "/") {
+            if child.is_dir && page.path.starts_with(nav_data::tree_dir(child) + "/") {
                 next = child;
                 break;
             }

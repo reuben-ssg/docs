@@ -1,6 +1,6 @@
 ---
 title: Data
-weight: 4
+weight: 5
 description: Load JSON, TOML, YAML, and Rhai files from data/ into every page and layout.
 ---
 

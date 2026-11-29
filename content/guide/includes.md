@@ -1,137 +1,178 @@
 ---
 title: Includes
-weight: 3
-description: Write a Rhai function once and call it from any page or layout.
+weight: 4
+description: Write a piece of Markdown once and pull it into any page, with parameters.
 ---
 
-An include is a Rhai file in `includes/` that defines functions.
-Reuben loads every include before it builds any page, so every page, sidecar script, and layout can call the functions.
+An include is a piece of content that pages pull in, such as a warning box, a shipping note, or a price list.
+It's usually a Markdown file in `includes/`, and a page passes it parameters that change what it shows.
 
-Use an include for markup you repeat, such as a card, a button, or a note.
+To share functions instead of content, use a [module](@/guide/modules.md).
 
 ## Write an include
 
-Put a `.rhai` file directly in `includes/`.
-Reuben reads every `.rhai` file in that folder, and none in its subfolders.
-The file's name doesn't matter, because a function is called by its own name.
+Put a `.md` file in `includes/`.
+An include is Markdown with [Rhai blocks](@/guide/rhai-blocks.md), with no front matter, and it reads its parameters from `include`.
 
-This include, `includes/card.rhai`, defines two functions, and the second calls the first:
+This include, `includes/callout.md`, wraps a message in a box:
 
-```rhai
-// A link styled as a card.
-fn card(title, url) {
-    raw(`<a class="card" href="${escape(url)}">${escape(title)}</a>`)
-}
+```markdown
+<div class="callout callout-{{ include.type }}">
 
-// Calls a function from this file.
-fn card_row(cards) {
-    let html = "";
-    for c in cards {
-        html += card(c.title, c.url).to_string();
-    }
-    raw(`<div class="row">${html}</div>`)
-}
+{{ markdown(include.text) }}
+
+</div>
 ```
 
-As in any [Rhai](https://rhai.rs/book/) function, the value of the last expression is the return value.
-Both functions return `raw(...)`, which marks the text as HTML so Reuben doesn't escape it when the page outputs it.
-Each one escapes its own inputs with `escape()` first, because an include is where a stray `&` or `<` in a title would otherwise reach the page.
-
-A second include, `includes/note.rhai`, renders Markdown inside an HTML wrapper:
-
-```rhai
-fn note(text) {
-    raw(`<aside class="note">${markdown(text).to_string()}</aside>`)
-}
-
-// An include can't see the page's variables, so pass them in.
-fn page_note(page) {
-    note("This page is **" + page.title + "**.")
-}
-```
+A block's output isn't Markdown, so the include passes `include.text` through `markdown()` to render the bold in it.
 
 ## Call an include
 
-Call a function from any block:
+Call `include()` from any block, with the include's name and a map of parameters:
 
 ```markdown
----
-title: Includes demo
----
-{{ card("About", "/about/") }}
-
-{{ card_row([#{ title: "Home & away", url: "/" }, #{ title: "About", url: "/about/" }]) }}
-
-{{ note("Remember to *check* the build.") }}
-
-{{ page_note(page) }}
+{{ include("callout.md", #{ type: "warning", text: "Prices include **tax**." }) }}
 ```
 
 Reuben builds that into this HTML:
 
 ```html
-<a class="card" href="/about/">About</a>
-<div class="row"><a class="card" href="/">Home &amp; away</a><a class="card" href="/about/">About</a></div>
-<aside class="note"><p>Remember to <em>check</em> the build.</p>
-</aside>
-<aside class="note"><p>This page is <strong>Includes demo</strong>.</p>
-</aside>
+<div class="callout callout-warning">
+<p>Prices include <strong>tax</strong>.</p>
+</div>
 ```
 
-A layout calls the same functions, and so does a sidecar script and every other include.
-Files load in sorted order, but order doesn't matter, because Reuben compiles every file before it runs any function.
+`include("name.md")` without a map calls an include that takes no parameters.
+A page, a layout, and another include can all call `include()`.
 
-## What an include can see
+## Pass the page's details
 
-A function can read only its parameters, the built-in helpers, and other include functions.
-It can't read `page`, `site`, `data`, or `collections`, and it can't read a page's variables.
-Pass what the function needs, as `page_note(page)` does above.
+An include doesn't see the page that calls it, so pass what it needs:
+
+```markdown
+{{ include("callout.md", #{ type: "tip", text: "Page: **" + page.title + "**" }) }}
+```
+
+Because an include sees only its parameters, `site` and `data`, Reuben renders it once for each different set of parameters, however many pages call it.
+
+## Leave a parameter empty
+
+Reading a parameter the call didn't pass is an error, so a typo can't print nothing silently.
+To leave one empty on purpose, pass Rhai's empty value, `()`:
+
+```markdown
+{{ include("scripts/table.rhai", #{ rows: rows, caption: () }) }}
+```
+
+The include supplies a fallback with Rhai's `??` operator, as in `include.caption ?? "Prices"`, or tests the value with `if include.caption != () { … }`.
+
+## Use a module in an include
+
+An include doesn't get the page's modules.
+It imports the modules it needs with Rhai's `import`, and an import in a setup block serves every block after it:
+
+```markdown
+{% import "price" as price; %}
+
+## Price list
+
+{{
+    let md = "";
+    for item in include.items {
+        md += "- " + item.name + ": " + price::format(item.cents) + "\n";
+    }
+    markdown(md)
+}}
+```
+
+A page calls it like this:
+
+```markdown
+{{ include("price-list.md", #{ items: [#{ name: "Rye", cents: 450 }, #{ name: "Pickle", cents: 105 }] }) }}
+```
+
+That builds into this HTML:
+
+```html
+<h2 id="price-list">Price list</h2>
+<ul>
+<li>Rye: $4.50</li>
+<li>Pickle: $1.05</li>
+</ul>
+```
+
+The strings in that block use double quotes, because Rhai's backtick strings don't turn `\n` into a line break.
+
+## Headings
+
+The headings in an include join the page's table of contents, so `page.toc` and the "on this page" list show them.
+When a page uses the same include twice, the second copy's heading ids get `-2`, then `-3`, so every anchor stays unique: the second price list above gets `id="price-list-2"`.
+
+## Script includes
+
+A `.rhai` include in a subfolder of `includes/`, such as `includes/scripts/table.rhai`, builds its content in Rhai.
+Its last expression is the content, as Markdown:
+
+```rhai
+// A Markdown table of the rows passed in, with an optional caption.
+let md = "| Item | Price |\n|---|---|\n";
+for row in include.rows {
+    md += "| " + row.name + " | " + row.price + " |\n";
+}
+let caption = include.caption ?? "Prices";
+"**" + caption + "**\n\n" + md
+```
+
+A value made with `raw()` passes through as HTML instead.
+A `.rhai` file directly in `includes/` is a [module](@/guide/modules.md) from before 0.4.0, and Reuben asks you to move it to `modules/`.
+
+## Includes next to the pages
+
+A Markdown file in `content/` whose name starts with `_` isn't published, so it can be an include for the pages near it.
+Name it with a `./` or `../` path, relative to the file that calls it:
+
+```markdown
+{{ include("./_note.md", #{ cutoff: "noon" }) }}
+```
+
+A name without `./` or `../`, such as `"callout.md"`, is looked up in the site's `includes/`, then the theme's.
+
+## Links in an include
+
+A link or image in an include can't be relative, because an include has no page of its own for it to be relative to.
+Use a [page link](@/guide/linking.md) (`@/guide/rules.md`), a root-relative URL (`/guide/rules/`), an external URL, or a `#fragment`.
 
 ## Override an include from a theme
 
 A [theme](@/theming.md) can have its own `includes/` folder.
-Reuben loads the theme's includes first and the site's includes after them.
-A function in the site replaces a theme function that has the same name and the same number of parameters.
-[Theming](@/theming.md#override-the-theme-from-your-site) shows an example.
+An include in the site's `includes/` replaces the theme's include at the same path.
 
 ## Errors
 
-A syntax error in an include names the include file and the line.
-A runtime error names the call in the page and the include it happened in.
-This include reads `page`, which a function can't see:
+Reuben reports every include error in one build, each once, with the page that called it.
 
-```rhai
-fn title_of_page() {
-    page.title
-}
-```
-
-A page that calls `title_of_page()` gets this error:
+A missing parameter names the include, the key, and the calling page:
 
 ```text
-error: Variable not found: page (line 2, position 5)
-  --> content/index.md:4:4
+error: `includes/callout.md` line 3 reads `include.text`, but the call passes no `text`; to leave it empty on purpose, pass `text: ()` (called from `content/about.md`)
+  --> includes/callout.md:3:21
   |
-4 | {{ title_of_page() }}
-  |    ^
-  = in include `title_of_page` (includes/bad.rhai:2:5)
+3 | {{ markdown(include.text) }}
+  |                     ^
 ```
 
-Two functions that call each other forever, or a function that calls itself, stop at a depth of 32 calls:
+A relative link names the link and the forms to use instead:
 
 ```text
-error: include call depth limit (32) exceeded; an include probably calls itself
-  --> content/index.md:6:4
+error: link `rules.md` is relative, but an include has no page of its own for it to be relative to; use a source link (`@/guide/rules.md`), a root-relative URL (`/guide/rules/`), an external URL or a `#fragment` (called from `content/about.md`)
+  --> includes/links.md:1:10
   |
-6 | {{ ping(0) }}
-  |    ^
+1 | Read the [rules](rules.md) first.
+  |          ^
 ```
 
-[`reuben explain`](@/guide/explain.md) lists every include function a page can call, as `name/arity`, with its parameters and the line that defines it:
+An include that includes itself, directly or through others, names the loop:
 
 ```text
-card/2           (title, url)                                                     includes/card.rhai:2
-card_row/1       (cards)                                                          includes/card.rhai:7
-note/1           (text)                                                           includes/note.rhai:1
-page_note/1      (page)                                                           includes/note.rhai:6
+error: includes/loop-a.md: includes include each other in a loop: loop-a.md → loop-b.md → loop-a.md (called from `content/about.md`)
 ```

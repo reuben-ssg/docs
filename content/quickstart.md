@@ -65,6 +65,9 @@ It prints `reuben` and the version number, which for this release is {{ data.rel
 ## Create the site
 
 A Reuben site is a folder with a `reuben.toml` file and a `content/` folder of pages.
+`reuben new my-site` creates a starter site like that for you, and `reuben new --npm my-site` adds a `package.json`, as the [CLI reference](@/cli.md#reuben-new) describes.
+This page makes the files by hand instead, so you see what each one does.
+
 Make the site folder, whichever route you chose, and move into it:
 
 ```sh
@@ -251,7 +254,7 @@ It exits with status 0 only when it finds no errors and no findings, so you can 
 
 ## Learn more
 
-- The [Feature guide](@/guide/index.md) explains Rhai blocks, sidecar scripts, includes, data, collections, layouts, linking, and checks, each with an example.
+- The [Feature guide](@/guide/index.md) explains Rhai blocks, sidecar scripts, modules, includes, data, collections, layouts, linking, and checks, each with an example.
 - [Explain a page](@/guide/explain.md) shows how `reuben explain` lists every name a page can use and where each value came from.
 - [Configuration](@/configuration.md) lists every `reuben.toml` key, every front matter field, and every command with its flags.
-- [Theming](@/theming.md) explains how to give the site its own layouts, includes, and static files.
+- [Theming](@/theming.md) explains how to give the site its own layouts, modules, includes, and static files.

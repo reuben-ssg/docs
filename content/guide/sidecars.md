@@ -70,7 +70,7 @@ The page outputs that HTML as it is.
 A sidecar sees the same names as a page's blocks:
 
 - `page`, `site`, `data`, and `collections`, which are fixed for the script, so it can read them but not change them.
-- Every function from [Includes](@/guide/includes.md), and the built-in helpers listed in [Rhai blocks](@/guide/rhai-blocks.md#what-a-block-can-use).
+- The functions of the [modules](@/guide/modules.md) the page binds, and the built-in helpers listed in [Rhai blocks](@/guide/rhai-blocks.md#what-a-block-can-use).
 
 A sidecar has no output of its own.
 It runs for its variables, and a value it computes but doesn't store in a variable goes nowhere.

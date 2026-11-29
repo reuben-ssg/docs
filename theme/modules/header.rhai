@@ -1,5 +1,7 @@
 // The skip link, the awning and the masthead: brand and "Now serving" ticket.
 
+import "logo" as logo;
+
 fn skip_link() {
     raw(`<a class="skip-link" href="#main">Skip to content</a>`)
 }
@@ -42,7 +44,7 @@ fn ticket(data) {
 fn header(page, data) {
     let brand = "";
     if page.url != "/" {
-        brand = `<a class="brand" href="/">${logo_svg("brand").to_string()}</a>`;
+        brand = `<a class="brand" href="/">${logo::logo_svg("brand").to_string()}</a>`;
     }
     let ticket_html = "";
     let t = ticket(data);

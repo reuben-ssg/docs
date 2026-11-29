@@ -1,25 +1,25 @@
 <!doctype html>
 <html lang="en">
 <head>
-{{ head(page, site) }}
+{{ import "page_chrome" as chrome; chrome::head(page, site) }}
 </head>
 <body>
-{{ skip_link() }}
-{{ header(page, data) }}
+{{ import "header" as header; header::skip_link() }}
+{{ import "header" as header; header::header(page, data) }}
 <div class="page has-sidebar">
-{{ site_nav(page, site, collections) }}
+{{ import "page_chrome" as chrome; chrome::site_nav(page, site, collections) }}
 <main id="main" tabindex="-1">
-{{ breadcrumb(page, collections) }}
-{{ title_heading(page, content) }}
+{{ import "page_chrome" as chrome; chrome::breadcrumb(page, collections) }}
+{{ import "page_chrome" as chrome; chrome::title_heading(page, content) }}
 <div class="page-body">
-{{ on_this_page(page) }}
+{{ import "page_chrome" as chrome; chrome::on_this_page(page) }}
 <div class="prose">
 {{ content }}
 </div>
 </div>
-{{ edit_link(page, site) }}
+{{ import "page_chrome" as chrome; chrome::edit_link(page, site) }}
 </main>
 </div>
-{{ footer(site) }}
+{{ import "page_chrome" as chrome; chrome::footer(site) }}
 </body>
 </html>
