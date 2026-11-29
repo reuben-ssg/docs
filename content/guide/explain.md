@@ -110,7 +110,7 @@ site.params.author  "Ada"                                                       
 data.menu           [2 items]                                                               data/menu.json
 collections.docs    1 page                                                                  collection docs
 cheapest            #{"name": "Pickle plate", "price": 6}                                   content/docs/order.rhai:1
-badge/1             (text)                                                                  modules/badge.rhai:1
+badge::badge/1      (text)                                                                  modules/badge.rhai:1
 helpers             raw, escape, markdown, sort_by, load_data, url_for, format_date, asset  built-in
 ```
 
@@ -133,8 +133,10 @@ Each group of rows tells you something:
 - `data.*` rows hold one row for each data file, and for each [data script](@/guide/data.md).
 - `collections.*` rows list each [collection](@/guide/collections.md) with its page count.
 - Rows with no prefix are variables from the page's [sidecar script](@/guide/sidecars.md), such as `cheapest`.
-- `name/arity` rows are functions from the site's and the theme's [modules](@/guide/modules.md), such as `badge/1`.
-  The number is how many parameters the function takes, the parentheses list their names, and the source names the module's file.
+- `name/arity` rows are functions the page can call.
+  A sidecar's functions come first, as in `format_price/1`, and then each [module](@/guide/modules.md) function the page binds, under the namespace the page calls it by, as in `badge::badge/1`.
+  The number is how many parameters the function takes, the parentheses list their names, and the source names the file that defines it.
+  A module the page doesn't bind isn't listed, even when a layout imports it.
 - The last row lists the built-in helpers.
 
 The value column shows each value in its Rhai form, so text has quotes and a map starts with `#{`.

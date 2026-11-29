@@ -142,32 +142,55 @@ fn line(item) {
 The imported module doesn't need to be bound to the page.
 Its top-level code runs once, when Reuben first loads it, however many pages use it.
 
-## Use a module in one block
+## Import a module in a page
 
-A block can import a module for itself, without a `_dir.toml` entry:
+A page can import a module for itself, without a `_dir.toml` entry.
+An `import` at the top level of a block serves that block and every later block of the same page, so a setup block at the top can import what the page uses:
 
 ```markdown
-{{ import "price" as price; price::format(450) }}
+{% import "price" as price; %}
+
+Rye costs {{ price::format(450) }}.
+
+A pickle costs {{ price::format(105) }}.
 ```
 
-In a page or a layout, the import serves only the block it's in, so each block that calls the module imports it.
-In an [include](@/guide/includes.md#use-a-module-in-an-include), an import in a setup block serves every block after it.
+An `import` inside a function, a loop or an `if` serves only that part of the block.
+An [include](@/guide/includes.md#use-a-module-in-an-include) works the same way, and its imports stay inside the include.
 
 ## Sidecars and layouts
 
-A page's [sidecar script](@/guide/sidecars.md) can call every module its page binds.
-Its own functions and variables stay flat in the page, so a sidecar can give a module function a short name:
+A page's [sidecar script](@/guide/sidecars.md) can call every module its page binds, and its top-level imports serve the page's blocks too.
+A function the sidecar defines can be called from the page's blocks and from its layout, so a sidecar can give a module function a short name:
 
 ```rhai
+// content/shop/cart.rhai
 fn format_price(cents) { price::format(cents) }
 ```
 
-A [layout](@/guide/layouts.md) renders with the module set of the page it's rendering.
-A theme's layout can't count on the site binding the theme's modules, so it imports them in each block that calls them:
+```markdown
+Rye costs {{ format_price(450) }}.
+```
+
+Called from a block or a layout, a sidecar function can't read the sidecar's constants through `global::`.
+If a block defines a function with the same name, the block's function replaces the sidecar's in calls from other sidecar functions.
+
+A [layout](@/guide/layouts.md) renders with the module set of the page it's rendering, and with the imports of the page's sidecar, but never the imports of the page's blocks.
+A layout's own top-level imports serve every later block of the layout.
+A theme's layout can't count on the site binding the theme's modules, so it imports them once, at the top:
 
 ```html
-{{ import "page_chrome" as chrome; chrome::footer(site) }}
+{% import "page_chrome" as chrome; import "header" as header; %}<!doctype html>
+<html lang="en">
+<body>
+{{ header::skip_link() }}
+<main>{{ content }}</main>
+{{ chrome::footer(site) }}
+</body>
+</html>
 ```
+
+The setup block outputs nothing, and it shares a line with `<!doctype html>` so the built page doesn't start with a blank line.
 
 ## Override a module from a theme
 
@@ -181,24 +204,30 @@ A call to a module the page doesn't bind names the module that has the function,
 
 ```text
 error: `price::format` isn't available here: `modules/price.rhai` has it, but there's no `_dir.toml` above `content/about.md`: create `content/_dir.toml` and list `price` in its `modules`
-  --> content/about.md:5:14
+  --> content/about.md:7:14
   |
-5 | Rye costs {{ price::format(450) }}.
+7 | Rye costs {{ price::format(450) }}.
   |              ^
 ```
 
-A runtime error names the call in the page and the module function it happened in:
+When a `_dir.toml` exists, the error names the nearest one:
 
 ```text
-error: Variable not found: CURRENCY (line 8, position 8)
-  --> content/shop/cart.md:7:21
-  |
-7 | Rye costs {{ price::format(450) }}, and the cart totals {{ price::total(items) }}.
-  |                     ^
-  = in module `format` (modules/price.rhai:8:8)
+error: `price::format` isn't available here: `modules/price.rhai` has it, but no `_dir.toml` above `content/shop/about.md` lists `price`; add it to the `modules` in `content/shop/_dir.toml`
 ```
 
-That error comes from reading `CURRENCY` instead of `global::CURRENCY` inside a function.
+A runtime error names the call in the page and each module function it passed through.
+When a function reads one of its module's constants without `global::`, the error says how to fix it:
+
+```text
+error: Variable not found: CURRENCY (line 8, position 8); a module function can't see the module's top-level variables, so read the constant as `global::CURRENCY`
+  --> content/shop/cart.md:7:67
+  |
+7 | Rye costs {{ price::format(450) }}, and the cart totals {{ price::total(items) }}.
+  |                                                                   ^
+  = in function `total` (modules/price.rhai:16:5)
+  = in function `format` (modules/price.rhai:8:8)
+```
 
 A module that doesn't compile skips only the pages that use it, and every other page still builds, so the build reports their errors in the same run.
 
@@ -213,12 +242,16 @@ To upgrade, move each `includes/x.rhai` to `modules/x.rhai`, list `x` in `conten
 
 ## Explain a page
 
-[`reuben explain`](@/guide/explain.md) lists the functions in the site's and the theme's modules, as `name/arity`, with their parameters and the line that defines each one.
-It lists them without their namespaces, so the source column tells you which module each one is in:
+[`reuben explain`](@/guide/explain.md) lists the module functions a page can call, each under the namespace the page calls it by, with its parameters and the line that defines it.
+It lists the sidecar's functions first, without a namespace.
+For the cart page above, with the `format_price` sidecar, it prints:
 
 ```text
-card/2            (title, url)                                                            modules/card.rhai:2
-format/1          (cents)                                                                 modules/price.rhai:4
-row/1             (cards)                                                                 modules/card.rhai:7
-total/1           (items)                                                                 modules/price.rhai:11
+format_price/1    (cents)                                                                 content/shop/cart.rhai:1
+cards::card/2     (title, url)                                                            modules/card.rhai:2
+cards::row/1      (cards)                                                                 modules/card.rhai:6
+price::format/1   (cents)                                                                 modules/price.rhai:4
+price::total/1    (items)                                                                 modules/price.rhai:11
 ```
+
+`card` is bound as `cards`, so its functions show as `cards::`.

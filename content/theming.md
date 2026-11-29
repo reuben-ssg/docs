@@ -85,7 +85,7 @@ This is `theme/layouts/default.html` for the theme above:
 ```
 
 The last block imports the theme's `footer` module and calls its `footer()` function.
-The next section explains why the import is in the block.
+The next section explains why the layout imports the module.
 
 A layout can read these names:
 
@@ -120,7 +120,13 @@ fn footer() {
 
 A page calls a module once its folder's `_dir.toml` binds it, and a layout can call the modules of the page it renders.
 A theme can't count on every site binding the theme's modules, so the theme's layouts import them instead.
-In a layout, an `import` serves only the block it's in, so each block that calls a module starts with its own `import`.
+An `import` at the top level of a layout's block serves every later block of the layout, so a layout that calls several modules can import them all once, in a setup block at the top:
+
+```html
+{% import "footer" as footer; import "header" as header; %}<!doctype html>
+```
+
+The setup block outputs nothing, and it shares a line with `<!doctype html>` so the built page doesn't start with a blank line.
 
 The theme can also have an `includes/` folder of [includes](@/guide/includes.md), which its layouts and the site's pages pull in with `include()`.
 
@@ -285,13 +291,14 @@ layout: wide
 ```
 
 Run `reuben explain` on any page to see which file a function comes from.
-It lists each module function as `name/arity`, then its parameters, then the file and line that declare it:
+It lists each module function the page binds as `namespace::name/arity`, then its parameters, then the file and line that declare it:
 
 ```text
-footer/0         ()                                                                      modules/footer.rhai:1
+footer::footer/0  ()                                                                      modules/footer.rhai:1
 ```
 
 Here `()` means that `footer` takes no parameters, and `modules/footer.rhai` shows that the site's file won.
+`reuben explain` lists only the modules the page binds, so to see this row, list `footer` in a `_dir.toml` or in the page's front matter.
 
 ## When no layout exists
 

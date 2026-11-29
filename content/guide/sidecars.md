@@ -85,6 +85,26 @@ Every variable a sidecar creates at the top level is visible to:
 A variable inside a loop body or a function stays local to it.
 Variables from setup blocks join the same set, so a variable from `{% let x = 1; %}` is visible to later blocks and to the layout.
 
+A sidecar's top-level `import` serves every block on the page and the page's layout, the same way its variables do.
+
+## Functions
+
+A function the sidecar defines can be called from every block on the page and from the layout.
+Use one to give a [module](@/guide/modules.md) function a short name, or to keep a calculation out of the page:
+
+```rhai
+// content/shop/cart.rhai
+fn format_price(cents) { price::format(cents) }
+```
+
+```markdown
+Rye costs {{ format_price(450) }}.
+```
+
+Called from a block or a layout, a sidecar function can't read the sidecar's constants through `global::`, so pass a value in as a parameter instead.
+A function a block defines with the same name replaces the sidecar's in calls from other sidecar functions.
+A sidecar function can't share a name with a built-in helper such as `escape`, because the helper wins.
+
 ## Which pages have a sidecar
 
 Markdown pages and `.html` templates in `content/` can have a sidecar.
