@@ -161,7 +161,7 @@ reuben explain [OPTIONS] <PAGE>
 | `--root <ROOT>` | The site root. Default `.`.                                  |
 | `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
 
-The list covers the page's front matter and computed names, `site`, `data`, `collections`, the variables a sidecar script sets (a `.rhai` file next to the page, with the same name, that runs before the page's blocks), the functions your modules define, and the built-in helpers.
+The list covers the page's front matter and computed names, `site`, `data`, `collections`, the variables and functions a sidecar script defines (a `.rhai` file next to the page, with the same name, that runs before the page's blocks), the functions of the modules the page binds, and the built-in helpers.
 It also finds draft pages.
 Here is the output for the `guide/intro.md` page described above, in a site whose `reuben.toml` is:
 

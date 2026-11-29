@@ -35,7 +35,7 @@ Extract when the Tokyo Night theme (`reuben-ssg/theme-nvim`) exists, so there ar
 - Every page gets a canonical URL, OpenGraph and Twitter card tags built from `base_url`, its title and its `description`; a page can set `head_title` to replace its whole `<title>`.
 - `data/release.toml` `version` fills the "Now serving" ticket.
 - Modules for content: `logo` and `sandwich`; a page binds them with `modules: [logo, sandwich]` in its front matter (or a `_dir.toml`) and calls `logo::logo()` and `sandwich::sandwich()`.
-- The layouts import the theme's own modules (`header`, `page_chrome`, `nav_data`) in each block, so a site doesn't need to bind them.
+- Each layout imports the theme's own modules (`header` and `page_chrome`, which imports `nav_data`) once, in a setup block on its first line, so a site doesn't need to bind them.
 - `logo::logo()` uses the id prefix `logo` and the header brand uses `brand`, so call it once per page; `logo::logo_svg(prefix)` takes a prefix of your own for more.
 - Classes for content: `hero`, `hero-art`, `btn-row`, `btn`, `btn-alt`, `cards`, `card`, `order-label`, `install`, `ticket`.
 
