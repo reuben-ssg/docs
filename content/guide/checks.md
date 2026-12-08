@@ -248,7 +248,7 @@ To run them in `reuben build` and `reuben serve` too, list them under `a11y.enab
 enable = ["missing-field", "shadowed-function"]
 ```
 
-`a11y.enable` takes rule ids, as `a11y.disable` does, and it works only in `reuben.toml`.
+`a11y.enable` takes rule ids, as `a11y.disable` does, and it works only in site configuration, meaning `reuben.toml` or an `--env` file, not in `_dir.toml` or front matter.
 A rule in `a11y.disable` stays off even when `a11y.enable` lists it, and in `reuben check` too.
 
 Neither script check warns about the blocks or sidecar of a draft that the build leaves out, but the draft's front matter keys still count as known fields.

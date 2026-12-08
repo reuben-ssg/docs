@@ -78,6 +78,7 @@ Deleting the previous output after a build runs on up to four threads of its own
 A plain `reuben build` renders every page, and it neither reads nor writes the [`.reuben-cache/` folder](#the-reuben-cache-folder).
 With `--cached`, it starts from that folder, renders only the pages that changed since the folder was written, keeps the unchanged files in the output folder, and then updates the folder.
 With `--clean`, it deletes `.reuben-cache/` and the output folder, then builds everything.
+As with any build, Reuben won't delete an output folder that it didn't create, as described below.
 `--cached` and `--clean` can't be combined:
 
 ```text
@@ -162,7 +163,7 @@ If a rebuild fails, Reuben prints the errors in full and keeps serving the last 
 
 The first build prints every warning, followed by a count, as `reuben build` does.
 After that, a rebuild prints only the warnings that are new since the last successful rebuild, then a line with the total and what changed.
-Here a rebuild added one warning and fixed two:
+Here, on a site whose `a11y.enable` lists `missing-field`, a rebuild added one warning and fixed two:
 
 ```text
 warning[missing-field]: no page has a field named `heor`; did you mean `hero`?
@@ -175,6 +176,7 @@ Rebuilt 1 of 4 pages in 2 ms
 ```
 
 When the warnings didn't change, the line gives only the total, as in `3 warnings`.
+When the last warning is fixed, the line reads `0 warnings (1 fixed)`, and when there are no warnings and nothing was fixed, Reuben prints no line.
 A warning whose line moved counts as one fixed and one new.
 A rebuild that fails prints its errors in full, and only the warnings that are new since the last successful rebuild.
 

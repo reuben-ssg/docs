@@ -285,7 +285,7 @@ error: reuben.toml: config: unknown accessibility rule `bogus`
 You can also switch rules off for one folder, in its `_dir.toml`, or for one page, in its front matter.
 Each level adds to the ones above it, and a level can't switch back on a rule that a higher level switched off.
 For the script rules, a folder or page setting covers only those pages' own blocks and sidecars.
-`a11y.enable` works only in `reuben.toml`.
+`a11y.enable` works only in site configuration, meaning `reuben.toml` or an `--env` file, not in `_dir.toml` or front matter.
 
 Findings print as warnings and never fail `reuben build`.
 `reuben check` fails on them only with `--fail-on-warning`.
