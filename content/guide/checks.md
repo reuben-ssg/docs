@@ -1,12 +1,17 @@
 ---
-title: Accessibility checks
+title: Checks
 weight: 9
-description: The 12 accessibility rules Reuben checks on every build, and how to switch each one off.
+description: The accessibility and script rules Reuben checks, where each one runs, and how to switch each one off or on.
 ---
 
-Every build checks each page for common accessibility problems.
-Reuben runs five rules on the page's content before it becomes HTML, and seven on the final HTML of the built page.
-A finding prints as a warning with the file and line that caused it, and findings never fail `reuben build`.
+Reuben checks a site for problems that aren't errors: accessibility problems in each page, and likely mistakes in the site's scripts.
+A finding prints as a warning with the file and line that caused it.
+Findings never fail `reuben build`, and they fail `reuben check` only with `--fail-on-warning`.
+
+- The accessibility checks run on every build.
+  Reuben runs five rules on the page's content before it becomes HTML, and eight on the final HTML of the built page.
+- The script checks, `missing-field` and `shadowed-function`, read the site's scripts.
+  `reuben check` runs them, and `reuben build` and `reuben serve` run them only when `reuben.toml` turns them on.
 
 [Configuration](@/configuration.md#a11y) shows the `[a11y]` setting.
 This page lists each rule and shows what one finding looks like.
@@ -14,7 +19,7 @@ This page lists each rule and shows what one finding looks like.
 ## The rules
 
 Each rule has an id.
-You use the id in a finding and when you switch the rule off.
+You use the id in a finding and when you switch the rule off or on.
 
 | Rule                | What it checks                                                     |
 | ------------------- | ------------------------------------------------------------------ |
@@ -30,9 +35,13 @@ You use the id in a finding and when you switch the rule off.
 | `id-unique`         | No two elements on a page share an id.                             |
 | `form-label`        | Form controls have a label.                                        |
 | `link-target`       | Internal links and file references point at a page or file that is built. |
+| `region-name`       | Focusable regions, such as code blocks and tables, have a name.    |
+| `missing-field`     | A script reads a field that no page or data file has.              |
+| `shadowed-function` | A script function replaces a Reuben helper or a Rhai built-in.     |
 
 The first five rules read the page's headings, links, images, and tables.
-The last seven read the built HTML, including your layout, so a layout is where you fix `html-lang`, `page-title`, `single-h1`, and `main-landmark`.
+The next eight read the built HTML, including your layout, so a layout is where you fix `html-lang`, `page-title`, `single-h1`, and `main-landmark`.
+The last two read the site's scripts, as [Script checks](#script-checks) describes.
 
 Some rules have details you can rely on:
 
@@ -45,6 +54,9 @@ Some rules have details you can rely on:
 - `link-target` checks references that point into your site, and it skips external links, `mailto:` links, and links that are only a `#fragment`.
   It checks `<a href>`, `<link href>`, and `src` and `srcset` on `img`, `source`, `script`, `video`, and `audio`.
   The extra references are checked for every site, whether or not it uses [`[assets]`](@/configuration.md#assets).
+- `region-name` flags an element with `role="region"` and a `tabindex` of 0 or more that has no `aria-label`, `aria-labelledby`, or `title`.
+  The markup Reuben writes for code blocks and tables always has a name, so it fires only on HTML from your own layouts, includes, or Markdown.
+  It runs only when at least one of the rules from `html-lang` to `link-target` is on, because those rules decide whether Reuben reads each page's finished HTML a second time.
 
 ## See the findings
 
@@ -104,6 +116,8 @@ warning[single-h1]: found 2 <h1> elements, expected 1
   --> content/problems.md (built as problems/index.html, line 5)
 warning[link-target]: links to `/nowhere/`, which isn't built
   --> content/problems.md (built as problems/index.html, line 7)
+warning[link-target]: references `/logo.png`, which isn't built
+  --> content/problems.md (built as problems/index.html, line 8)
 warning[form-label]: <input> has no label
   --> content/problems.md (built as problems/index.html, line 12)
 warning[id-unique]: id "dup" is used more than once on this page
@@ -133,28 +147,127 @@ warning[table-header]: table has no header cells
    |
 19 | <table><tr><td>cell</td></tr></table>
    | ^
-12 accessibility warnings in 1 file
+13 warnings in 1 file
 ```
 
 Each finding names its rule in brackets, so you know which id to switch off.
 The first group points into the built HTML, with the output file and the line in it.
 The second group points at your source, with the line and column.
 
+The count at the end takes in every kind of warning, so a plain `warning:` line, such as a skipped `sitemap.xml`, counts as one too.
+
+## Script checks
+
+The script checks read every block, sidecar, layout, include, and module of the site, and warn about code that runs without an error but likely doesn't do what you meant.
+Files in the theme never warn, so a theme you use can't fill your output with warnings you can't fix.
+
+### missing-field
+
+`missing-field` warns when a script reads a page field, a data file, or a data key that nothing has, and it suggests the nearest name.
+Reading a field that doesn't exist isn't an error in Rhai, so without this check, a typo such as `{{ page.titel }}` silently prints nothing.
+Suppose `content/about.md` has a `hero` field and a typo that reads it:
+
+```markdown
+---
+title: About
+hero: Rye
+---
+
+{{ page.heor }}
+```
+
+`reuben check` warns at the read:
+
+```text
+warning[missing-field]: no page has a field named `heor`; did you mean `hero`?
+  --> content/about.md:6:9
+  |
+6 | {{ page.heor }}
+  |         ^
+Found 1 warning in 1 file
+```
+
+The rule knows every front matter key of every page, drafts included, every field Reuben computes, every field a script assigns, and every key of every data file.
+A field counts as known when any page has it, so `page.hero` doesn't warn on a page without a `hero`.
+It warns at the read, once, however many pages run that code, so a typo in a layout is one warning, not one per page.
+
+A read that the script guards doesn't warn.
+These reads are all guarded:
+
+```markdown
+{{ page.subtitle ?? "" }}
+
+{{ page.author?.name }}
+
+{{ page.tags?[0] }}
+
+{{ if "banner" in page { page.banner } else { "" } }}
+```
+
+A read on the left of `??`, and one followed by `?.` or `?[`, is guarded.
+So is a read of a name that the same file tests for, as in `if "banner" in page { page.banner }` or `p.contains("banner")`.
+
+### shadowed-function
+
+`shadowed-function` warns when a script function in the site's own code has the name and number of parameters of one of Reuben's helpers or a Rhai built-in, such as `fn escape(s)` or `fn len(s)`.
+Such a function replaces the native one, so inside it, a call meant for the native one calls the function itself.
+This sidecar, `content/about.rhai`, defines both:
+
+```rhai
+fn escape(s) { s }
+
+fn len(s) { 0 }
+```
+
+`reuben check` warns about each one:
+
+```text
+warning[shadowed-function]: `fn escape(s)` in a sidecar is hidden by Reuben's helper `escape/1`, so blocks and layouts call the helper instead; rename it
+  --> content/about.rhai:1:4
+  |
+1 | fn escape(s) { s }
+  |    ^
+warning[shadowed-function]: `fn len(s)` replaces Rhai's built-in `len/1`, so inside it `len(..)` calls itself; rename it or change its number of parameters
+  --> content/about.rhai:3:4
+  |
+3 | fn len(s) { 0 }
+  |    ^
+Found 2 warnings in 1 file
+```
+
+A sidecar function named after one of Reuben's helpers gets its own message, because the page's blocks and layout call the helper, not the sidecar's function.
+To keep both, give the function another name, or another number of parameters.
+
+### Where the script checks run
+
+The script checks read every script on the site a second time, so only `reuben check` runs them by default.
+To run them in `reuben build` and `reuben serve` too, list them under `a11y.enable` in `reuben.toml`:
+
+```toml
+[a11y]
+enable = ["missing-field", "shadowed-function"]
+```
+
+`a11y.enable` takes rule ids, as `a11y.disable` does, and it works only in `reuben.toml`.
+A rule in `a11y.disable` stays off even when `a11y.enable` lists it, and in `reuben check` too.
+
+Neither script check warns about the blocks or sidecar of a draft that the build leaves out, but the draft's front matter keys still count as known fields.
+
 ## Check in CI
 
 `reuben check` loads and renders the site the way `reuben build` does, but writes nothing.
-It prints every error and every finding, then a summary line:
+It runs the script checks too, and prints every error and every warning, then a summary line:
 
 ```text
-Found 12 accessibility findings in 1 file
+Found 13 warnings in 1 file
 ```
 
-It exits with status 0 only when it finds no errors and no findings, and with status 1 otherwise.
-That makes it a gate for a CI job.
-Installed with npm? [Run these with `npx` in front](@/quickstart.md#install-reuben), as in `npx reuben check`.
+It exits with status 1 when it finds an error, and with status 0 otherwise, whatever warnings it prints.
+To have a CI job fail on warnings as well, pass `--fail-on-warning`.
+Installed with npm? [Run these with `npx` in front](@/quickstart.md#install-reuben), as in `npx reuben check --fail-on-warning`.
 
 ```sh
-reuben check
+reuben check --fail-on-warning
 ```
 
 Add `--drafts` to check draft pages too.
@@ -164,13 +277,13 @@ A site with nothing to report prints `No problems found in 1 page`.
 ## Fix a broken file reference
 
 The `link-target` rule used to look only at `<a href>`.
-It now also looks at the files a page loads, so a site with a broken `src`, `srcset`, or `<link href>` starts failing `reuben check` after you upgrade.
+It now also looks at the files a page loads, so a site with a broken `src`, `srcset`, or `<link href>` gets new warnings after you upgrade.
 The finding names the path that isn't built:
 
 ```text
 warning[link-target]: references `/img/missing.png`, which isn't built
   --> content/index.md (built as index.html, line 11)
-Found 1 accessibility finding in 1 file
+Found 1 warning in 1 file
 ```
 
 To fix it, correct the path so it matches a built file, or add the missing file to `static/`.
@@ -214,6 +327,10 @@ a11y:
 Each level adds to the ones above it.
 A page skips every rule switched off in `reuben.toml`, in any `_dir.toml` on its path and in its own front matter.
 A rule that a higher level switched off can't be switched back on below it.
+
+The script checks work on code rather than on pages.
+A `_dir.toml` or front matter `a11y.disable` that lists `missing-field` or `shadowed-function` covers only those pages' own blocks and sidecars.
+Layouts, includes, and modules follow `reuben.toml` only.
 
 An id that isn't a rule is an error, reported against the file it is in:
 
