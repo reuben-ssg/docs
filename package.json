@@ -5,11 +5,11 @@
   "license": "(MIT OR Apache-2.0)",
   "scripts": {
     "build": "reuben build",
-    "check": "reuben check",
+    "check": "reuben check --fail-on-warning",
     "dev": "reuben serve"
   },
   "devDependencies": {
-    "@reuben-ssg/reuben": "0.5.0",
+    "@reuben-ssg/reuben": "0.6.0",
     "wrangler": "4.164.0"
   }
 }

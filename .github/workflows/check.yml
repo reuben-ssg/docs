@@ -17,5 +17,5 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx reuben check
-      - run: npx reuben check --drafts
+      - run: npx reuben check --fail-on-warning
+      - run: npx reuben check --drafts --fail-on-warning
