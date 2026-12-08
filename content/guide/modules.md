@@ -158,6 +158,30 @@ A pickle costs {{ price::format(105) }}.
 An `import` inside a function, a loop or an `if` serves only that part of the block.
 An [include](@/guide/includes.md#use-a-module-in-an-include) works the same way, and its imports stay inside the include.
 
+A block that fails after its imports still carries them to the blocks after it, so a later call to the module doesn't report a second error.
+In this page, the setup block fails, and the block after it still has `price`:
+
+```markdown
+---
+title: Menu
+---
+
+{% import "price" as price; let items = []; let first = items[0]; %}
+
+Rye costs {{ price::format(450) }}.
+```
+
+Reuben reports only the error in the setup block:
+
+```text
+error: Array index 0 out of bounds: array is empty
+  --> content/menu.md:5:63
+  |
+5 | {% import "price" as price; let items = []; let first = items[0]; %}
+  |                                                               ^
+Found 1 error in 1 file
+```
+
 ## Sidecars and layouts
 
 A page's [sidecar script](@/guide/sidecars.md) can call every module its page binds, and its top-level imports serve the page's blocks too.
@@ -172,8 +196,9 @@ fn format_price(cents) { price::format(cents) }
 Rye costs {{ format_price(450) }}.
 ```
 
-Called from a block or a layout, a sidecar function can't read the sidecar's constants through `global::`.
-If a block defines a function with the same name, the block's function replaces the sidecar's in calls from other sidecar functions.
+A sidecar function keeps the sidecar's constants, imports, and other functions when a block or the layout calls it, so it can read a constant as `global::NAME`.
+A function the sidecar marks `private` can be called only from the sidecar's own functions, as in a module.
+[Sidecar scripts](@/guide/sidecars.md#functions) shows both.
 
 A [layout](@/guide/layouts.md) renders with the module set of the page it's rendering, and with the imports of the page's sidecar, but never the imports of the page's blocks.
 A layout's own top-level imports serve every later block of the layout.
@@ -243,7 +268,7 @@ To upgrade, move each `includes/x.rhai` to `modules/x.rhai`, list `x` in `conten
 ## Explain a page
 
 [`reuben explain`](@/guide/explain.md) lists the module functions a page can call, each under the namespace the page calls it by, with its parameters and the line that defines it.
-It lists the sidecar's functions first, without a namespace.
+It lists the sidecar's functions first, without a namespace, and marks a `private` one `(private)`.
 For the cart page above, with the `format_price` sidecar, it prints:
 
 ```text

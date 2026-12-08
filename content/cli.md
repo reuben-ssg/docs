@@ -23,7 +23,7 @@ reuben new [OPTIONS] <PATH>
 | `<PATH>` | The folder to create the site in.                                                                  |
 | `--npm`  | Also writes a `package.json` that pins the version of Reuben that ran the command, for `npm install`. |
 
-It writes `reuben.toml`, `content/index.md`, and a `.gitignore` that leaves out the build output, then prints what to run next:
+It writes `reuben.toml`, `content/index.md`, and a `.gitignore` that leaves out the build output and the [`.reuben-cache/` folder](#the-reuben-cache-folder), then prints what to run next:
 
 ```text
 Created a site in my-site
@@ -69,9 +69,21 @@ Reuben collects every independent error and reports them together, so you see al
 | `--drafts`      | Includes pages marked as drafts.                                              |
 | `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists.                  |
 | `--jobs <N>`    | Reads, renders, and writes with this many threads.                            |
+| `--cached`      | Builds from `.reuben-cache/` and updates it, rendering only what changed.     |
+| `--clean`       | Deletes `.reuben-cache/` and the output folder before building.               |
 
 Without `--jobs`, Reuben uses the performance cores on a Mac with Apple silicon and one thread per core elsewhere.
 Deleting the previous output after a build runs on up to four threads of its own, whatever `--jobs` says.
+
+A plain `reuben build` renders every page, and it neither reads nor writes the [`.reuben-cache/` folder](#the-reuben-cache-folder).
+With `--cached`, it starts from that folder, renders only the pages that changed since the folder was written, keeps the unchanged files in the output folder, and then updates the folder.
+With `--clean`, it deletes `.reuben-cache/` and the output folder, then builds everything.
+As with any build, Reuben won't delete an output folder that it didn't create, as described below.
+`--cached` and `--clean` can't be combined:
+
+```text
+error: the argument '--cached' cannot be used with '--clean'
+```
 
 A successful build prints a summary and exits with status 0:
 
@@ -80,14 +92,17 @@ Built 2 pages, copied 0 static files in 1ms
 ```
 
 CSS files go through the `[css]` settings, and Reuben doesn't count them as copied static files.
-Accessibility findings print as warnings after the summary, followed by a count such as `1 accessibility warning in 1 file`.
+Warnings print after the summary, followed by a count such as `3 warnings in 2 files`.
+The count takes in every kind of warning: [check findings](@/guide/checks.md), and plain `warning:` lines such as a skipped `sitemap.xml`.
+Warnings never fail a build.
 
 A failed build prints each error, then `Found 1 error in 1 file`, and exits with status 1.
 
-Reuben refuses to replace an output folder that isn't empty and doesn't hold a `.reuben-output` file, which Reuben writes into every folder it builds:
+Reuben marks each output folder it builds with a file beside it, named after the folder, such as `.dist.reuben-output` for `dist/`.
+It refuses to replace an output folder that isn't empty and has no such file:
 
 ```text
-error: ../nonempty: output directory isn't empty and wasn't created by Reuben (no `.reuben-output` file), so it won't be cleared
+error: dist: output directory isn't empty and wasn't created by Reuben (no matching `.<name>.reuben-output` file beside it), so it won't be cleared: delete the folder, or pass a different `--out`
 ```
 
 ## reuben serve
@@ -96,8 +111,9 @@ error: ../nonempty: output directory isn't empty and wasn't created by Reuben (n
 reuben serve [OPTIONS]
 ```
 
-`reuben serve` builds the site in memory, serves it, rebuilds when a file changes, and reloads the browser.
+`reuben serve` builds the site in memory, serves it, rebuilds when a file changes, and reloads the browser tabs that show what changed.
 It writes nothing to `dist/`.
+The only thing it writes is the [`.reuben-cache/` folder](#the-reuben-cache-folder), so the next `reuben serve` starts warm.
 
 | Option          | What it does                                                                    |
 | --------------- | ------------------------------------------------------------------------------- |
@@ -106,6 +122,9 @@ It writes nothing to `dist/`.
 | `--drafts`      | Includes pages marked as drafts.                                                |
 | `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists.                    |
 | `--jobs <N>`    | Reads and renders with this many threads.                                       |
+| `--no-reload`   | Rebuilds on change, but adds no reload script and opens no event stream.        |
+| `--clean`       | Deletes `.reuben-cache/` before starting.                                       |
+| `--no-cache`    | Neither reads nor writes `.reuben-cache/`.                                      |
 
 Without `--jobs`, `reuben serve` picks its threads the same way as [`reuben build`](#reuben-build).
 
@@ -115,14 +134,99 @@ Reuben prints the address when the server starts:
 Serving at http://127.0.0.1:1111
 ```
 
-It watches `content/`, `includes/`, `modules/`, `layouts/`, `data/`, and `static/`, the theme folder, `reuben.toml`, every `reuben.<name>.toml`, and the files that `include` pulls in.
-After each rebuild it prints `Rebuilt 2 pages in 1 ms`.
-If a rebuild fails, Reuben prints the errors and keeps serving the last good build.
 If the first build fails, the server doesn't start and Reuben exits with status 1.
+
+### Rebuilds
+
+`reuben serve` watches `content/`, `includes/`, `modules/`, `layouts/`, `data/`, and `static/`, the theme folder, `reuben.toml`, every `reuben.<name>.toml`, and the files that `include` pulls in.
+It rebuilds once 40 ms pass with no new file event, so the several events of one editor save make one rebuild.
+A steady stream of events delays a rebuild by at most a second.
+
+A rebuild renders again only the pages a change can affect.
+Every other page keeps its output and its warnings from the last rebuild, so the result matches a clean build.
+
+- Editing a page's body renders that page alone.
+- Editing a page's title renders the pages whose scripts can read titles.
+- Editing an include, a layout, or a module renders the pages that use it.
+
+After each rebuild, Reuben prints how many pages it rendered out of how many the site has:
+
+```text
+Rebuilt 1 of 4 pages in 1 ms
+```
+
+A page that isn't rendered again doesn't run its scripts, so the output of its `print` and `debug` calls appears only when the page renders.
+
+If a rebuild fails, Reuben prints the errors in full and keeps serving the last good build.
+
+### Warnings
+
+The first build prints every warning, followed by a count, as `reuben build` does.
+After that, a rebuild prints only the warnings that are new since the last successful rebuild, then a line with the total and what changed.
+Here, on a site whose `a11y.enable` lists `missing-field`, a rebuild added one warning and fixed two:
+
+```text
+warning[missing-field]: no page has a field named `heor`; did you mean `hero`?
+  --> content/about.md:6:9
+  |
+6 | {{ page.heor }}
+  |         ^
+3 warnings (1 new, 2 fixed)
+Rebuilt 1 of 4 pages in 2 ms
+```
+
+When the warnings didn't change, the line gives only the total, as in `3 warnings`.
+When the last warning is fixed, the line reads `0 warnings (1 fixed)`, and when there are no warnings and nothing was fixed, Reuben prints no line.
+A warning whose line moved counts as one fixed and one new.
+A rebuild that fails prints its errors in full, and only the warnings that are new since the last successful rebuild.
+
+### Reload the browser
 
 The server adds a live-reload script to the HTML it serves.
 Your built site never contains it.
+
+After a rebuild, the server reloads only the tabs whose page changed, or that use an image or script that changed.
+When a stylesheet is the only change, the server swaps it in place, so the page keeps its scroll position and form input.
+A rebuild that changes no output reloads nothing.
+
+With `--no-reload`, Reuben still rebuilds on every change, but it adds no reload script and opens no event stream, so you reload the page yourself.
+
 The path `__reuben/` is reserved for the server, so no page or file may build to it.
+
+## The .reuben-cache folder
+
+`.reuben-cache/` is a folder at the site root where `reuben serve` and `reuben build --cached` save what they rendered.
+The next run starts from it and renders only the pages that changed in between.
+
+`reuben serve` reads the folder when it starts.
+It writes the folder after the first build, and again after a rebuild once a second passes with no file event, so writing it never delays the next rebuild.
+`reuben build --cached` reads the folder before it builds and writes it after.
+A plain `reuben build` neither reads nor writes it, and neither does `reuben check`.
+
+Reuben starts from the cache only when it matches the run: the same Reuben version, `--env`, `--drafts`, and site root.
+Otherwise the run starts cold and renders every page, which is only slower.
+The site root counts as you give it, so another spelling of the same folder, such as an absolute path instead of `.`, starts cold.
+To tell which files changed since the cache was written, Reuben compares each file's size and modification time, as Git and Cargo do.
+
+| Command                    | What it does with `.reuben-cache/`                            |
+| -------------------------- | ------------------------------------------------------------- |
+| `reuben serve`             | Starts from it when it matches, and writes it.                |
+| `reuben serve --clean`     | Deletes it, builds everything, and writes it again.           |
+| `reuben serve --no-cache`  | Neither reads nor writes it.                                  |
+| `reuben build`             | Neither reads nor writes it.                                  |
+| `reuben build --cached`    | Starts from it when it matches, and writes it.                |
+| `reuben build --clean`     | Deletes it and the output folder, and doesn't write it again. |
+
+Deleting the folder is always safe: the next run renders everything and writes it again.
+If the folder can't be written, `reuben serve` and `reuben build --cached` print a warning and carry on.
+
+The folder belongs to your machine, so keep it out of version control.
+`reuben new` adds it to the site's `.gitignore`.
+For a site made some other way, add this line to `.gitignore`:
+
+```text
+.reuben-cache/
+```
 
 ## reuben check
 
@@ -131,20 +235,29 @@ reuben check [OPTIONS]
 ```
 
 `reuben check` loads and renders the site like `reuben build`, but it writes nothing.
-It prints every error and every accessibility finding, and then a summary line.
+It also runs the [script checks](@/guide/checks.md#script-checks), `missing-field` and `shadowed-function`, which `build` and `serve` run only when `reuben.toml` turns them on.
+It prints every error and every warning, and then a summary line.
 
-| Option          | What it does                                                 |
-| --------------- | ------------------------------------------------------------ |
-| `--root <ROOT>` | The site root. Default `.`.                                  |
-| `--drafts`      | Includes pages marked as drafts.                             |
-| `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
-| `--jobs <N>`    | Reads and renders with this many threads.                    |
+| Option              | What it does                                                 |
+| ------------------- | ------------------------------------------------------------ |
+| `--root <ROOT>`     | The site root. Default `.`.                                  |
+| `--drafts`          | Includes pages marked as drafts.                             |
+| `--env <ENV>`       | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
+| `--jobs <N>`        | Reads and renders with this many threads.                    |
+| `--fail-on-warning` | Fails when there are warnings, not only errors.              |
 
 Without `--jobs`, `reuben check` picks its threads the same way as [`reuben build`](#reuben-build).
 
-The command exits with status 0 only when it finds no errors and no findings, and with status 1 otherwise.
-That makes it suitable for CI.
-The summary line is `No problems found in 2 pages` or a count such as `Found 1 error and 2 accessibility findings in 2 files`.
+The command exits with status 1 when it finds an error, and with status 0 otherwise.
+Warnings, check findings included, don't change the exit status unless you pass `--fail-on-warning`, which makes any warning exit with status 1 too.
+To have a CI job stop on warnings as well as errors, run:
+
+```sh
+reuben check --fail-on-warning
+```
+
+The summary line is `No problems found in 2 pages` or a count such as `Found 1 error and 2 warnings in 2 files`.
+The count takes in every kind of warning, as the `reuben build` summary does.
 
 ## reuben explain
 
@@ -162,6 +275,7 @@ reuben explain [OPTIONS] <PAGE>
 | `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
 
 The list covers the page's front matter and computed names, `site`, `data`, `collections`, the variables and functions a sidecar script defines (a `.rhai` file next to the page, with the same name, that runs before the page's blocks), the functions of the modules the page binds, and the built-in helpers.
+A sidecar's `private` functions are listed too, marked `(private)`, because only the sidecar's own functions can call them.
 It also finds draft pages.
 Here is the output for the `guide/intro.md` page described above, in a site whose `reuben.toml` is:
 

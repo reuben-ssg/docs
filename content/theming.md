@@ -250,7 +250,8 @@ For the theme above and a `content/index.md` that has the title `Home` and a hea
 ```
 
 While you work on a theme, run `reuben serve`.
-It watches the theme folder along with the site, so every change rebuilds the site and reloads the browser.
+It watches the theme folder along with the site, so every change renders the pages it affects and reloads the browser tabs that show them.
+A change to a stylesheet alone swaps it in place, so the page keeps its scroll position.
 
 ## Override the theme from your site
 

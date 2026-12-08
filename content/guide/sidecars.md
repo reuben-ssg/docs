@@ -101,9 +101,48 @@ fn format_price(cents) { price::format(cents) }
 Rye costs {{ format_price(450) }}.
 ```
 
-Called from a block or a layout, a sidecar function can't read the sidecar's constants through `global::`, so pass a value in as a parameter instead.
-A function a block defines with the same name replaces the sidecar's in calls from other sidecar functions.
-A sidecar function can't share a name with a built-in helper such as `escape`, because the helper wins.
+A sidecar function keeps the sidecar's constants, imports, and other functions, whether a block or the layout calls it.
+It reads a constant through `global::`, as a [module](@/guide/modules.md) function does, and it calls the sidecar's other functions by name.
+A function a block defines with the same name doesn't change what the sidecar's functions call.
+
+### Private functions
+
+Mark a helper function `private` to keep it inside the sidecar.
+Only the sidecar's own functions can call it, as in a module.
+This sidecar, `content/cart.rhai`, imports a module, defines a constant and a private function, and gives the page one public function:
+
+```rhai
+import "price" as price;
+
+const CURRENCY = "$";
+
+private fn amount(cents) { price::format(cents) }
+
+fn format_price(cents) { `${global::CURRENCY}${amount(cents)}` }
+```
+
+The page calls the public function:
+
+```markdown
+Rye costs {{ format_price(450) }}.
+```
+
+Reuben builds `<p>Rye costs $4.50.</p>`, where `price::format(450)` returns `4.50`.
+A block or a layout that calls `amount` directly, or through `Fn("amount")`, gets an error:
+
+```text
+error: Function not found: amount (i64)
+  --> content/cart.md:5:4
+  |
+5 | {{ amount(450) }}
+  |    ^
+```
+
+### Names to avoid
+
+A sidecar function can't share a name with a built-in helper such as `escape`, because blocks and layouts call the helper instead.
+A function with the name and number of parameters of a Rhai built-in, such as `fn len(s)`, replaces the built-in, so inside it a call to `len` calls itself.
+The [`shadowed-function` check](@/guide/checks.md#shadowed-function) warns about both.
 
 ## Which pages have a sidecar
 
@@ -134,4 +173,14 @@ jobs             [2 items]                                                      
 latest           #{"name": "Pastry chef", "year": 2022}                           content/resume.rhai:2
 list             "- Pastry chef, 2022\n- Line cook, 2019\n"                       content/resume.rhai:4
 job_list         reuben_core::script::Html                                        content/resume.rhai:8
+```
+
+It lists a sidecar's constants the same way, and its functions as `name/arity`.
+A `private` function is listed too, marked `(private)`.
+These are the rows for the `content/cart.rhai` sidecar above:
+
+```text
+CURRENCY         "$"                                                                     content/cart.rhai:3
+amount/1         (cents) (private)                                                       content/cart.rhai:5
+format_price/1   (cents)                                                                 content/cart.rhai:7
 ```

@@ -33,7 +33,7 @@ Found 1 error in 1 file
 | `css`         | table            | see below    | How Reuben processes CSS files.                                      |
 | `markdown`    | table            | see below    | Which optional Markdown features Reuben turns on.                    |
 | `assets`      | table            | see below    | Whether Reuben hashes static file names and writes cache headers.    |
-| `a11y`        | table            | see below    | Which accessibility rules to switch off.                             |
+| `a11y`        | table            | see below    | Which check rules to switch off, and which script checks to switch on. |
 | `include`     | list of globs    | none         | More TOML files to merge into the configuration.                     |
 
 ### title and base_url
@@ -233,14 +233,30 @@ To get under the limit, add `keep` globs for files that don't need a long cache.
 
 ### a11y
 
-Every build checks each page against 12 accessibility rules.
-[Accessibility checks](@/guide/checks.md) describes each rule.
+Every build checks each page against 13 accessibility rules.
+`reuben check` also runs two script rules, `missing-field` and `shadowed-function`, which read the site's scripts.
+[Checks](@/guide/checks.md) describes each rule.
+
+| Key       | Type          | Default | What it does                                                          |
+| --------- | ------------- | ------- | --------------------------------------------------------------------- |
+| `disable` | list of ids   | empty   | Rules to switch off, in every command.                                |
+| `enable`  | list of ids   | empty   | Script rules to run in `reuben build` and `reuben serve` too.         |
+
 List rule ids under `a11y.disable` to switch rules off for the whole site:
 
 ```toml
 [a11y]
 disable = ["main-landmark", "html-lang"]
 ```
+
+The script rules read every script on the site a second time, so `reuben build` and `reuben serve` run them only when `a11y.enable` lists them:
+
+```toml
+[a11y]
+enable = ["missing-field", "shadowed-function"]
+```
+
+A rule in `a11y.disable` stays off even when `a11y.enable` lists it, and in `reuben check` too.
 
 The rule ids are:
 
@@ -256,6 +272,9 @@ The rule ids are:
 - `id-unique`
 - `form-label`
 - `link-target`
+- `region-name`
+- `missing-field`
+- `shadowed-function`
 
 An id that isn't a rule is an error:
 
@@ -265,8 +284,11 @@ error: reuben.toml: config: unknown accessibility rule `bogus`
 
 You can also switch rules off for one folder, in its `_dir.toml`, or for one page, in its front matter.
 Each level adds to the ones above it, and a level can't switch back on a rule that a higher level switched off.
-Accessibility findings print as warnings and never fail `reuben build`.
-`reuben check` fails on them.
+For the script rules, a folder or page setting covers only those pages' own blocks and sidecars.
+`a11y.enable` works only in site configuration, meaning `reuben.toml` or an `--env` file, not in `_dir.toml` or front matter.
+
+Findings print as warnings and never fail `reuben build`.
+`reuben check` fails on them only with `--fail-on-warning`.
 
 ### include
 
@@ -346,7 +368,7 @@ In YAML front matter, only `true` and `false` count as booleans, so `on` and `of
 | `date`        | text          | A date or timestamp, such as `2024-03-01`. Scripts read it as `page.date`.                      |
 | `layout`      | text          | The name of the layout that wraps the page.                                                     |
 | `weight`      | integer       | A number for ordering pages. Set a collection's `sort` to `weight` to use it.                   |
-| `a11y`        | table         | `disable`, a list of accessibility rule ids to switch off for this page.                        |
+| `a11y`        | table         | `disable`, a list of [check](@/guide/checks.md) rule ids to switch off for this page.           |
 | `modules`     | list          | More [modules](@/guide/modules.md) for this page to call, added to the ones its folders bind.   |
 
 A missing title is an error:

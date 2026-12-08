@@ -8,6 +8,7 @@ It looks for these folders and files in the site root, folders first, each group
 
 | Path           | What it holds |
 | -------------- | ------------- |
+| `.reuben-cache/` | What `reuben serve` and `reuben build --cached` rendered, so the next run renders only what changed. Reuben writes it, deleting it is always safe, and it belongs in `.gitignore`. The [CLI reference](@/cli.md#the-reuben-cache-folder) describes it. |
 | `content/`     | The pages, as Markdown files. Reuben copies other files in it to the output beside their pages, except `.rhai` sidecar scripts, which it never publishes, and files that start with front matter, which it renders as templates. |
 | `data/`        | Data files (`.json`, `.toml`, `.yaml`, `.yml`, and `.rhai`) that become the `data` value in pages. |
 | `dist/`        | The output. `reuben build` writes it, and you can change it with `--out`. |
@@ -20,7 +21,7 @@ It looks for these folders and files in the site root, folders first, each group
 The Feature guide explains how pages use these folders: [Data](@/guide/data.md) covers `data/`, [Includes](@/guide/includes.md) covers `includes/`, [Layouts](@/guide/layouts.md) covers `layouts/`, and [Modules](@/guide/modules.md) covers `modules/`.
 [Configuration](@/configuration.md) covers `reuben.toml`.
 
-`reuben new` creates a site with `reuben.toml`, `content/index.md`, and a `.gitignore`, and the [CLI reference](@/cli.md#reuben-new) describes it.
+`reuben new` creates a site with `reuben.toml`, `content/index.md`, and a `.gitignore` that leaves out `dist/` and `.reuben-cache/`, and the [CLI reference](@/cli.md#reuben-new) describes it.
 
 A file in `content/` whose name starts with `_` isn't published, except a `_name.css` partial, which a stylesheet can still import.
 A `_name.md` file there can be an [include](@/guide/includes.md#includes-next-to-the-pages) for the pages near it.

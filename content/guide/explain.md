@@ -136,6 +136,7 @@ Each group of rows tells you something:
 - `name/arity` rows are functions the page can call.
   A sidecar's functions come first, as in `format_price/1`, and then each [module](@/guide/modules.md) function the page binds, under the namespace the page calls it by, as in `badge::badge/1`.
   The number is how many parameters the function takes, the parentheses list their names, and the source names the file that defines it.
+  A sidecar's `private` functions are listed too, with `(private)` after their parameters, as in `amount/1  (cents) (private)`, because only the sidecar's own functions can call them.
   A module the page doesn't bind isn't listed, even when a layout imports it.
 - The last row lists the built-in helpers.
 
@@ -148,6 +149,7 @@ Reuben counts a long list or map instead, as in `[2 items]` and `#{3 keys}`, and
 
 A name that isn't in the list is a name the page can't use.
 That is how you find a misspelled field: `{{ page.titel }}` prints nothing, and `reuben explain` shows `page.title` and no `page.titel`.
+[`reuben check`](@/guide/checks.md#missing-field) finds such reads across the whole site, and suggests the name you likely meant.
 
 A value that comes from the wrong place shows in the source column.
 If a page's `description` is the folder's, the source says `_dir.toml`, and the page needs its own `description`.

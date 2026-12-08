@@ -157,14 +157,19 @@ Open that address in your browser.
 The server builds the site in memory and listens on `127.0.0.1` only, so other machines can't reach it.
 
 Edit `content/about.md` and save.
-Reuben rebuilds the site, prints a line like the following, and reloads the page in your browser:
+Reuben renders that page again, prints a line like the following, and reloads the page in your browser:
 
 ```text
-Rebuilt 2 pages in 1 ms
+Rebuilt 1 of 2 pages in 1 ms
 ```
 
-The server adds a small live-reload script to the pages it serves.
-`reuben build` never adds it.
+Reuben renders again only the pages a change can affect, and reloads only the browser tabs whose page changed.
+A change to a stylesheet alone swaps it into the open page, so you keep your scroll position.
+The server adds a small live-reload script to the pages it serves to do this.
+`reuben build` never adds it, and `reuben serve --no-reload` leaves it out.
+
+After the first build, `reuben serve` prints only the warnings that a change added, and a line with the total, such as `3 warnings (1 new, 2 fixed)`.
+The [CLI reference](@/cli.md#reuben-serve) has the details.
 
 If another program already uses port 1111, Reuben prints this error:
 
@@ -175,7 +180,12 @@ error: cannot listen on 127.0.0.1:1111: Address already in use (os error 48)
 Pick another port with `--port`, such as `reuben serve --port 4321`.
 Press Ctrl+C to stop the server.
 
-The preview writes nothing to disk, so the next section builds the site into files.
+The preview serves the site from memory and doesn't write the built pages to disk.
+It saves what it rendered in a `.reuben-cache/` folder in the site root, so the next `reuben serve` renders only the pages that changed in between.
+Keep that folder out of version control by adding `.reuben-cache/` to your `.gitignore`, as `reuben new` does for you.
+[The .reuben-cache folder](@/cli.md#the-reuben-cache-folder) explains when Reuben reads and writes it.
+
+The next section builds the site into files.
 
 ## Build the site
 
@@ -193,6 +203,9 @@ Built 2 pages, copied 0 static files in 23ms
 
 The time differs on your machine.
 
+A plain `reuben build` renders every page and doesn't use `.reuben-cache/`.
+`reuben build --cached` builds from that folder instead, rendering only what changed, and `reuben build --clean` deletes the folder and `dist/` first.
+
 Reuben writes no `sitemap.xml` unless you ask for one.
 When you know where the site will live, add `base_url = "https://example.com/"` and `sitemap = true` to `reuben.toml`.
 The [sitemap](@/configuration.md#sitemap) section of the configuration reference has the details.
@@ -204,7 +217,7 @@ dist/index.html
 dist/about/index.html
 ```
 
-Reuben also writes a `.reuben-output` file into `dist/`.
+Reuben also writes a `.dist.reuben-output` file beside `dist/`.
 It marks the folder as Reuben's own, so a later build knows it can replace it.
 
 Open `dist/index.html`.
@@ -249,8 +262,9 @@ Reuben names the file, the line, and a likely fix.
 When a site has several errors, Reuben reports all of them in one run.
 Change the link back before you go on.
 
-`reuben check` also reports [accessibility findings](@/guide/checks.md), such as a heading that skips a level.
-It exits with status 0 only when it finds no errors and no findings, so you can use it in a CI job.
+`reuben check` also reports [check findings](@/guide/checks.md) as warnings, such as a heading that skips a level or a script that reads a misspelled field.
+It exits with status 1 when it finds an error, so you can use it in a CI job.
+Warnings don't change the exit status unless you add `--fail-on-warning`, as in `reuben check --fail-on-warning`.
 
 ## Learn more
 

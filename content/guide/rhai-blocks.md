@@ -200,6 +200,7 @@ Found 3 errors in 1 file
 A field that doesn't exist on a map is not an error.
 `{{ page.titel }}` outputs nothing, because a missing field is `()`.
 If a block prints nothing, run [`reuben explain`](@/guide/explain.md) to see which names the page has.
+`reuben check` warns about such a read with the [`missing-field` rule](@/guide/checks.md#missing-field), as in ``no page has a field named `titel`; did you mean `title`?``.
 
 Two limits keep a script from hanging a build.
 Reuben stops a block that does too much work, and it blocks `eval`:
@@ -219,3 +220,5 @@ A script can print to the terminal while it runs.
 ```text
 ./content/index.md: hello from print
 ```
+
+`reuben serve` renders again only the pages a change can affect, so a page's `print` and `debug` output appears only when that page renders.
