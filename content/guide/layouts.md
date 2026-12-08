@@ -178,3 +178,20 @@ Found 1 error in 1 file
 
 A block in a layout that fails is an error at the layout's file and line, the same as a block in a page.
 Every failing block in the layout is reported in one run.
+
+The error also names the pages Reuben was rendering when it happened, on a line that starts with `= while rendering`.
+Pages that fail the same way at the same place share one error.
+In this site, the layout formats `page.date`, and two of its three pages have no `date`:
+
+```text
+error: Function not found: format_date ((), &str | ImmutableString | String)
+  --> layouts/default.html:7:14
+  |
+7 | <p>Posted {{ format_date(page.date, "%B %Y") }}</p>
+  |              ^
+  = while rendering content/about.md and content/contact.md
+Found 1 error in 1 file
+```
+
+`page.date` is `()` on a page without a `date`, so `format_date` gets no date.
+Give those pages a `date`, or guard the read, as in `{{ if page.date != () { format_date(page.date, "%B %Y") } }}`.
