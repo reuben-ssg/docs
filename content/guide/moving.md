@@ -1,6 +1,6 @@
 ---
 title: Move pages and files
-weight: 12
+weight: 13
 description: Move a page, a folder or a static file with reuben mv, which rewrites every link to it and keeps its previous address working.
 ---
 
@@ -137,7 +137,7 @@ dry run: nothing was changed
 - Links to static files and to files in `content/`, in Markdown, raw HTML, templates and the site's own layouts.
 - A moved page's own relative links, so they still point where they did.
 - `folders` and `exclude` in [`[collections]`](@/guide/collections.md), in whichever config file sets them, and the name of a `[collections.<folder>]` entry of a top-level folder it moves.
-- `scripts` in each `_dir.toml`, which names folder scripts.
+- `scripts` in each `_dir.toml`, which names [folder scripts](@/guide/folder-scripts.md).
 
 It changes only the bytes of each link's destination, and it parses each edited file again before it writes anything, so an edit that would change anything else is refused.
 

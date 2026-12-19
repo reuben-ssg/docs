@@ -1,6 +1,6 @@
 ---
 title: Move to pretty addresses
-weight: 11
+weight: 12
 description: Move a site or a folder from .html addresses to ones that end in a slash, and keep every previous address working.
 ---
 

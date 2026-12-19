@@ -1,6 +1,6 @@
 ---
 title: Redirects
-weight: 10
+weight: 11
 description: Keep a page's previous addresses working with aliases and prev_address, written as _redirects rules and redirect pages.
 ---
 

@@ -9,6 +9,7 @@ Reuben runs it before it runs the page's blocks, and every top-level variable th
 
 Use a sidecar when a page needs more than a one-line expression.
 Sorting data, building a list, and picking a value all fit better in a script than in a block.
+For a script that every page in a folder runs, use a [folder script](@/guide/folder-scripts.md), which runs before the sidecar.
 
 ## Add a sidecar
 

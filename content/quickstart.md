@@ -268,7 +268,7 @@ Warnings don't change the exit status unless you add `--fail-on-warning`, as in 
 
 ## Learn more
 
-- The [Feature guide](@/guide/index.md) explains Rhai blocks, sidecar scripts, modules, includes, data, collections, layouts, linking, and checks, each with an example.
+- The [Feature guide](@/guide/index.md) explains Rhai blocks, sidecar and folder scripts, modules, includes, data, collections, layouts, linking, addresses, redirects, moving pages, and checks, each with an example.
 - [Explain a page](@/guide/explain.md) shows how `reuben explain` lists every name a page can use and where each value came from.
 - [Configuration](@/configuration.md) lists every `reuben.toml` key, every front matter field, and every command with its flags.
 - [Theming](@/theming.md) explains how to give the site its own layouts, modules, includes, and static files.

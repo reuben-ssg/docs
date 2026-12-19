@@ -29,7 +29,7 @@ Found 1 error in 1 file
 | `base_url`    | text             | `"/"`        | The address the site is served from, available as `site.base_url`.   |
 | `theme`       | path             | none         | A folder of layouts, modules, includes, and static files.            |
 | `params`      | table            | empty        | Your own values, available to scripts as `site.params`.              |
-| `collections` | table of tables  | none         | Settings for the top-level folders of `content/`.                    |
+| `collections` | table of tables  | none         | Settings for the top-level folders of `content/`, and extra collections. |
 | `sitemap`     | true or false    | `false`      | Whether Reuben writes `sitemap.xml`.                                 |
 | `trailing_slash` | true or false | `true`      | Whether page addresses end in `/` or are served from `.html` files.  |
 | `css`         | table            | see below    | How Reuben processes CSS files.                                      |
@@ -95,15 +95,32 @@ sort = "weight"
 | `name`   | The name scripts use for the collection, as in `collections.docs`. It defaults to the folder name.     |
 | `layout` | The layout for every page in the collection that doesn't set its own `layout`.                         |
 | `sort`   | The page field that orders the collection. Put `-` before the name for descending order.               |
+| `folders` | The folders under `content/` that the collection spans. It defaults to the entry's own name.          |
+| `exclude` | Subfolders of those folders to leave out, with everything inside them.                                |
+| `where`  | A Rhai expression that a page must make `true` to be in the collection, such as `"page.featured == true"`. |
 
 Pages that tie on the `sort` field, and every page when `sort` isn't set, are ordered by their path.
 A page without the field comes after the pages that have it.
 
-If two collections end up with the same name, Reuben reports this error:
+An entry whose name isn't a top-level folder defines an extra collection, and it must set `folders`:
+
+```toml
+[collections.writing]
+folders = ["blog", "essays"]
+where = "page.featured == true"
+```
+
+An extra collection can't set `layout`, since a page's layout comes from its top-level folder's collection.
+A collection set up in `[collections]` always exists, with no pages when nothing matches.
+`where` sees only `page`, without `toc` and `collections`, and only Rhai's own functions.
+
+If two collections end up with the same name, Reuben reports an error naming both:
 
 ```text
-two collections are named "docs"; rename one under [collections.<folder>]
+error: reuben.toml: config: two collections are named "posts": `[collections.blog]` and `[collections.essays]`; give one another `name`
 ```
+
+[Collections](@/guide/collections.md#errors) lists the other errors.
 
 ### sitemap
 
@@ -569,7 +586,8 @@ Reuben also sets some names itself, and they win over front matter of the same n
 | `page.url`        | The page's URL, such as `/guide/intro/`.                              |
 | `page.path`       | The source path under `content/`, such as `guide/intro.md`.           |
 | `page.slug`       | The page's slug, such as `intro`: its `slug` field, or else its file name without a date prefix. |
-| `page.collection` | The name of the page's collection, or an empty string for none.       |
+| `page.collection` | The name of the collection of the page's top-level folder, or an empty string for none. |
+| `page.collections` | The names of every collection the page is in, sorted.               |
 | `page.toc`        | The page's headings, as a list.                                       |
 
 To format a date, call the `format_date` helper in a Rhai block, as in `{{ format_date(page.date, "%B %Y") }}`.
@@ -626,7 +644,11 @@ A `title` can come from a `_dir.toml`, so pages in that folder don't need their 
 `address` and `prev_address` in a `_dir.toml` are patterns for every Markdown page below it, as [Page addresses](@/guide/addresses.md#give-a-folder-an-address-pattern) and [Redirects](@/guide/redirects.md#redirect-a-folder-with-prev_address) describe.
 `slug` and `aliases` each name one page, so setting either in a `_dir.toml` is an error.
 
-`modules` is the exception: each `_dir.toml` adds its list to the ones above it, and a nearer folder wins when two bind the same name.
+`modules` and `scripts` are the exceptions.
+`scripts` names [folder scripts](@/guide/folder-scripts.md), and each `_dir.toml` adds its list to the ones above it, so the outermost folder's scripts run first.
+It must be a list of `.rhai` paths, relative to the `_dir.toml`, and it can't be set in front matter.
+
+For `modules`, each `_dir.toml` adds its list to the ones above it, and a nearer folder wins when two bind the same name.
 
 ```toml
 # content/shop/_dir.toml

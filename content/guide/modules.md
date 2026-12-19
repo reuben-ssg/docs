@@ -1,6 +1,6 @@
 ---
 title: Modules
-weight: 3
+weight: 4
 description: Write Rhai functions once in a module and call them from the pages that bind it.
 ---
 

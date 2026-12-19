@@ -1,6 +1,6 @@
 ---
 title: Page addresses
-weight: 9
+weight: 10
 description: Choose where each page is served, with trailing_slash, address patterns, slug and dated file names.
 ---
 

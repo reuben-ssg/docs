@@ -1,6 +1,6 @@
 ---
 title: Checks
-weight: 13
+weight: 14
 description: The accessibility and script rules Reuben checks, where each one runs, and how to switch each one off or on.
 ---
 
@@ -37,7 +37,7 @@ You use the id in a finding and when you switch the rule off or on.
 | `link-target`       | Internal links and file references point at a page or file that is built. |
 | `region-name`       | Focusable regions, such as code blocks and tables, have a name.    |
 | `missing-field`     | A script reads a field that no page or data file has.              |
-| `shadowed-function` | A script function replaces a Reuben helper or a Rhai built-in.     |
+| `shadowed-function` | A script function replaces a Reuben helper, a Rhai built-in, or a function an earlier folder script defines. |
 
 The first five rules read the page's headings, links, images, and tables.
 The next eight read the built HTML, including your layout, so a layout is where you fix `html-lang`, `page-title`, `single-h1`, and `main-landmark`.
@@ -238,6 +238,8 @@ Found 2 warnings in 1 file
 
 A sidecar function named after one of Reuben's helpers gets its own message, because the page's blocks and layout call the helper, not the sidecar's function.
 To keep both, give the function another name, or another number of parameters.
+
+A function in a [folder script](@/guide/folder-scripts.md) that replaces one an earlier folder script defines gets a warning too, at the later definition.
 
 ### Where the script checks run
 

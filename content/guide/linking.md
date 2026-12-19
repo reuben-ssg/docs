@@ -1,6 +1,6 @@
 ---
 title: Page links
-weight: 8
+weight: 9
 description: Link to a page by its source file, so links keep working when a page moves.
 ---
 
