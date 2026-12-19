@@ -1,6 +1,6 @@
 ---
 title: Checks
-weight: 9
+weight: 12
 description: The accessibility and script rules Reuben checks, where each one runs, and how to switch each one off or on.
 ---
 
@@ -54,6 +54,7 @@ Some rules have details you can rely on:
 - `link-target` checks references that point into your site, and it skips external links, `mailto:` links, and links that are only a `#fragment`.
   It checks `<a href>`, `<link href>`, and `src` and `srcset` on `img`, `source`, `script`, `video`, and `audio`.
   The extra references are checked for every site, whether or not it uses [`[assets]`](@/configuration.md#assets).
+  It also warns about a link to an address that [redirects](@/guide/redirects.md#link-to-the-page-not-the-redirect) to a page, and about a link to the other form of a page's address, such as `/about` for a page served at `/about/`, so the site's own links skip the redirect.
 - `region-name` flags an element with `role="region"` and a `tabindex` of 0 or more that has no `aria-label`, `aria-labelledby`, or `title`.
   The markup Reuben writes for code blocks and tables always has a name, so it fires only on HTML from your own layouts, includes, or Markdown.
   It runs only when at least one of the rules from `html-lang` to `link-target` is on, because those rules decide whether Reuben reads each page's finished HTML a second time.

@@ -24,5 +24,8 @@ The pages build on each other, so read them in this order the first time:
 6. [Collections](@/guide/collections.md) turn a folder of pages into a sorted list and a tree.
 7. [Layouts](@/guide/layouts.md) wrap each page in HTML and decide which layout a page gets.
 8. [Page links](@/guide/linking.md) names a page by its source file, so links survive a move.
-9. [Checks](@/guide/checks.md) warn about accessibility problems in your pages and likely mistakes in your scripts.
-10. [Explain a page](@/guide/explain.md) shows every name a page can use and the file that set it.
+9. [Page addresses](@/guide/addresses.md) choose where each page is served, for the whole site, a folder, or one page.
+10. [Redirects](@/guide/redirects.md) keep a page's previous addresses working.
+11. [Move to pretty addresses](@/guide/pretty-addresses.md) moves a site from `.html` addresses to ones that end in `/`.
+12. [Checks](@/guide/checks.md) warn about accessibility problems in your pages and likely mistakes in your scripts.
+13. [Explain a page](@/guide/explain.md) shows every name a page can use and the file that set it.

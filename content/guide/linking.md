@@ -168,4 +168,5 @@ A `markdown()` link is still resolved, and a missing file there is an error, but
 
 Reuben also checks the built HTML for links that point at nothing, with the `link-target` accessibility rule.
 That rule covers links you wrote as plain URLs, such as `/about/`.
+It also warns about a plain link to an address that [redirects](@/guide/redirects.md), or to the other form of a page's address, such as `/about` for `/about/`, which a source link never gives.
 Refer to [Checks](@/guide/checks.md).

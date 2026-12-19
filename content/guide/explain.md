@@ -1,6 +1,6 @@
 ---
 title: Explain a page
-weight: 10
+weight: 13
 description: List every name a page can use, with its value and the file and line that set it.
 ---
 

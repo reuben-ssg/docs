@@ -18,7 +18,7 @@ A site without one builds with the defaults in the table below.
 Reuben treats an unknown key as an error and names it, so a typo can't pass silently:
 
 ```text
-error: reuben.toml: config: unknown field `titel`, expected one of `title`, `base_url`, `theme`, `params`, `collections`, `sitemap`, `css`, `markdown`, `assets`, `a11y`
+error: reuben.toml: config: unknown field `titel`, expected one of `title`, `base_url`, `theme`, `params`, `collections`, `sitemap`, `trailing_slash`, `css`, `markdown`, `assets`, `redirects`, `a11y`, `ignore`
 Found 1 error in 1 file
 ```
 
@@ -30,9 +30,11 @@ Found 1 error in 1 file
 | `params`      | table            | empty        | Your own values, available to scripts as `site.params`.              |
 | `collections` | table of tables  | none         | Settings for the top-level folders of `content/`.                    |
 | `sitemap`     | true or false    | `false`      | Whether Reuben writes `sitemap.xml`.                                 |
+| `trailing_slash` | true or false | `true`      | Whether page addresses end in `/` or are served from `.html` files.  |
 | `css`         | table            | see below    | How Reuben processes CSS files.                                      |
 | `markdown`    | table            | see below    | Which optional Markdown features Reuben turns on.                    |
 | `assets`      | table            | see below    | Whether Reuben hashes static file names and writes cache headers.    |
+| `redirects`   | table            | see below    | How Reuben writes the redirects from pages' previous addresses.      |
 | `a11y`        | table            | see below    | Which check rules to switch off, and which script checks to switch on. |
 | `include`     | list of globs    | none         | More TOML files to merge into the configuration.                     |
 
@@ -126,6 +128,19 @@ Without git, or for a file git has no commit for, it is the file's modification 
 A page you edited but haven't committed keeps the date of its last commit, because Reuben reads only git's history and index, never your working files through git.
 In a shallow clone, such as many CI jobs make by default, every page gets the date of the one commit that was fetched.
 Fetch the full history if the dates matter.
+
+### trailing_slash
+
+`trailing_slash` picks the form of every page address.
+With the default, `true`, `content/blog/hello.md` is served at `/blog/hello/` from `blog/hello/index.html`.
+With `false`, it is served at `/blog/hello` from `blog/hello.html`:
+
+```toml
+trailing_slash = false
+```
+
+The home page stays `/` and `404.md` stays `/404.html` either way.
+[Page addresses](@/guide/addresses.md) shows the other ways to set an address.
 
 ### markdown
 
@@ -230,6 +245,24 @@ error: reuben.toml: config: `_headers` would need 122 rules; Cloudflare allows 1
 ```
 
 To get under the limit, add `keep` globs for files that don't need a long cache.
+
+### redirects
+
+The `[redirects]` table picks how Reuben writes a redirect for each previous address that a page's `aliases` or a `prev_address` gives.
+Both keys are on by default, and an unknown key in the table is a config error.
+
+| Key     | Type          | Default | What it does                                                                 |
+| ------- | ------------- | ------- | ---------------------------------------------------------------------------- |
+| `rules` | true or false | `true`  | Writes a `<from> <to> 301` rule per redirect into `_redirects`, after the rules of your own `static/_redirects`. |
+| `pages` | true or false | `true`  | Writes a small HTML redirect page at each previous address.                  |
+
+```toml
+[redirects]
+pages = false
+```
+
+A `_redirects` built from a template can't take the rules, so it is an error while there are some; make it a plain static file or set `rules = false`.
+[Redirects](@/guide/redirects.md) shows both kinds of output.
 
 ### a11y
 
@@ -370,6 +403,10 @@ In YAML front matter, only `true` and `false` count as booleans, so `on` and `of
 | `weight`      | integer       | A number for ordering pages. Set a collection's `sort` to `weight` to use it.                   |
 | `a11y`        | table         | `disable`, a list of [check](@/guide/checks.md) rule ids to switch off for this page.           |
 | `modules`     | list          | More [modules](@/guide/modules.md) for this page to call, added to the ones its folders bind.   |
+| `slug`        | text          | Replaces the last segment of the page's address. It works only in front matter.                 |
+| `address`     | text          | The page's [address](@/guide/addresses.md), such as `/about-us/`, or a pattern such as `/:year/:slug/`. |
+| `aliases`     | list          | Previous addresses that [redirect](@/guide/redirects.md) to the page, such as `["/2019/hello.html"]`. It works only in front matter. |
+| `prev_address`| text          | A pattern for the address the page had before, which redirects to it.                          |
 
 A missing title is an error:
 
@@ -379,6 +416,8 @@ error: content/index.md: front matter: `title` is required
 
 A field that isn't in the table is yours.
 Reuben passes it to scripts untouched, so `tags` in the example above becomes `page.tags`.
+`slug`, `address`, `aliases` and `prev_address` set the page's address and its redirects, so a field of your own with one of those names needs another name.
+Scripts read `page.slug`, but not `page.address`, `page.aliases` or `page.prev_address`.
 
 Reuben also sets some names itself, and they win over front matter of the same name:
 
@@ -386,7 +425,7 @@ Reuben also sets some names itself, and they win over front matter of the same n
 | ----------------- | --------------------------------------------------------------------- |
 | `page.url`        | The page's URL, such as `/guide/intro/`.                              |
 | `page.path`       | The source path under `content/`, such as `guide/intro.md`.           |
-| `page.slug`       | The last part of the URL, such as `intro`.                            |
+| `page.slug`       | The page's slug, such as `intro`: its `slug` field, or else its file name without a date prefix. |
 | `page.collection` | The name of the page's collection, or an empty string for none.       |
 | `page.toc`        | The page's headings, as a list.                                       |
 
@@ -440,6 +479,9 @@ Defaults layer from the outside in.
 The `_dir.toml` in `content/` applies first, then the one in each folder on the way down, and the page's own front matter applies last.
 Tables merge key by key, and any other value replaces the one before it.
 A `title` can come from a `_dir.toml`, so pages in that folder don't need their own.
+
+`address` and `prev_address` in a `_dir.toml` are patterns for every Markdown page below it, as [Page addresses](@/guide/addresses.md#give-a-folder-an-address-pattern) and [Redirects](@/guide/redirects.md#redirect-a-folder-with-prev_address) describe.
+`slug` and `aliases` each name one page, so setting either in a `_dir.toml` is an error.
 
 `modules` is the exception: each `_dir.toml` adds its list to the ones above it, and a nearer folder wins when two bind the same name.
 
