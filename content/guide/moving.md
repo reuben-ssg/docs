@@ -189,7 +189,7 @@ note: content/shop/hello.md:1: takes other folder defaults at its new place, so 
 | ``error: `reuben.toml` isn't under content/ or static/``                      | `mv` moves only what is under `content/` or `static/`.                |
 | ``error: `content/blog/hello.md` and `static/hello.md` aren't both under content/ or both under static/`` | A move can't go from one to the other. |
 | ``error: `content/index.md` takes its address from its name, so nothing can move from or onto it`` | The home page and `404.md` keep their names.                |
-| ``error: `content/blog` can't move into itself, at `content/blog/sub` ``       | A folder can't move inside itself.                                    |
+| An error that `content/blog` can't move into itself, at `content/blog/sub`     | A folder can't move inside itself.                                    |
 | ``error: `content/blog/index.md` would replace `content/blog/index.md`, which exists`` | The destination exists.                                       |
 | ``error: `content/blog/hello.md` would be something else at `content/blog/hello.rhai`: a name the build skips, a script, or another type of page`` | The new name would change what the file is. |
 | ``error: `content/notes/rye.png` isn't a page, a folder or a static file; move the page or folder it belongs to`` | A file in `content/` that isn't a page moves only with its folder. |

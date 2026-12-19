@@ -168,7 +168,8 @@ Redirects don't need a `base_url`, but a redirect page's canonical link is only 
 
 A link to an address that redirects still works, but it sends every reader through the redirect.
 The [`link-target` check](@/guide/checks.md) warns about such a link, naming the page it redirects to, whether or not `pages` writes a page there.
-It also warns about a link to the other form of a page's address, such as `/about` for a page served at `/about/`:
+It also warns about a link to the other form of a page's address, such as `/about` for a page served at `/about/`.
+In the site above, with no layout of its own, `content/index.md` has this line:
 
 ```markdown
 Read [the team page](/team/), [the about page](/about) and [hello](/2024/05/01/hello.html).
@@ -176,11 +177,11 @@ Read [the team page](/team/), [the about page](/about) and [hello](/2024/05/01/h
 
 ```text
 warning[link-target]: links to `/2024/05/01/hello.html`, which redirects to `/2024/05/hello/`; link to the page
-  --> content/index.md (built as index.html, line 4)
+  --> content/index.md (built as index.html, line 12)
 warning[link-target]: links to `/about`, but the page is served at `/about/`; use the form the site serves
-  --> content/index.md (built as index.html, line 4)
+  --> content/index.md (built as index.html, line 12)
 warning[link-target]: links to `/team/`, which redirects to `/about/`; link to the page
-  --> content/index.md (built as index.html, line 4)
+  --> content/index.md (built as index.html, line 12)
 ```
 
 A [source link](@/guide/linking.md), such as `@/about.md`, always gives the page's current address, so it never warns.

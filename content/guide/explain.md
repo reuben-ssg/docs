@@ -199,5 +199,5 @@ The `.` at the start of the message is the site root, which is `.` when you run 
 A file that [`ignore`](@/configuration.md#ignore) skips is never a page, and `reuben explain` says which glob skips it:
 
 ```text
-error: .: `content/drafts/plan.md` is ignored by `ignore` (`content/drafts`), so the build never reads it
+error: .: `content/drafts/menu.md` is ignored by `ignore` (`content/drafts`), so the build never reads it
 ```

@@ -357,7 +357,11 @@ Found 4 errors in 1 file
 ```
 
 Here each of the entries `a` to `d` sets `folders = ["blog"]`, `a` sets `where = "page.featured =="`, `b` sets `where = "site.title == 1"`, and no page in `blog/` has `tags`.
-To read a field that only some pages have, guard it, as in `"tags" in page && page.tags.len() > 0`.
+To read a field that only some pages have, guard it:
+
+```toml
+where = '"tags" in page && page.tags.len() > 0'
+```
 
 A `filter` test that doesn't return `true` or `false` is an error, and so is an index past the end of a collection:
 

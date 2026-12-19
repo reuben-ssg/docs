@@ -95,7 +95,8 @@ A `private` function passes to no later script, and the page's blocks can't call
 
 Folder scripts otherwise behave as [sidecars](@/guide/sidecars.md) do.
 Their top-level variables and functions reach the page's blocks and its layout, they see `page`, `site`, `data` and `collections`, and they call the modules the page binds.
-A function named after one of Reuben's helpers is hidden, as a sidecar's is, so blocks and layouts call the helper instead.
+A function with the name and number of parameters of one of Reuben's helpers, such as `fn escape(text)`, is hidden, as a sidecar's is, so blocks and layouts call the helper instead.
+One with another number of parameters, such as `fn escape(text, quote)`, can be called.
 
 ## Replaced functions
 
@@ -171,4 +172,5 @@ A script that a folder above already names is named twice on that path too:
 error: content/blog/recipes/_dir.toml: config: `scripts`: `../../shared/cards.rhai` is already a folder script of `content/blog/_dir.toml`, so it would run twice for the pages here
 ```
 
-[`reuben mv`](@/guide/moving.md#collections-and-folder-scripts) rewrites `scripts` when a folder or a script moves.
+A folder script moves only with the folder that holds it, since `reuben mv` refuses to move a single `.rhai` file.
+When a folder that holds folder scripts moves, [`reuben mv`](@/guide/moving.md#collections-and-folder-scripts) rewrites `scripts` in each `_dir.toml` that names them.

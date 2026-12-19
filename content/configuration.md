@@ -147,6 +147,7 @@ Without git, or for a file git has no commit for, it is the file's modification 
 A page you edited but haven't committed keeps the date of its last commit, because Reuben reads only git's history and index, never your working files through git.
 In a shallow clone, such as many CI jobs make by default, every page gets the date of the one commit that was fetched.
 Fetch the full history if the dates matter.
+`reuben serve` tries `git` again after it fails, and it notices changes to `shallow`, `info/grafts` and `refs/replace` in the repository, so the dates follow a fetch of more history.
 
 ### trailing_slash
 
@@ -379,14 +380,18 @@ error: Runtime error: load_data("content/drafts/list.json"): `content/drafts/lis
 `reuben explain` of an ignored file says so and names the glob:
 
 ```text
-error: .: `content/drafts/plan.md` is ignored by `ignore` (`content/drafts`), so the build never reads it
+error: .: `content/drafts/menu.md` is ignored by `ignore` (`content/drafts`), so the build never reads it
 ```
 
 Whatever `ignore` says, a build skips `.DS_Store`, `Thumbs.db`, and the temp files that editors write while you work: `.#*`, `.goutputstream-*`, `*.kate-swp`, `*.swp`, `*.swx`, `*.tmp` and names ending in `~`.
-`load_data()` of an editor temp file is an error too:
+`load_data()` of an editor temp file is an error too, here for a `data/x.tmp`:
 
 ```text
-error: Runtime error: load_data("content/blog/.#hello.md"): `content/blog/.#hello.md` is an editor temp file, so the build never reads it
+error: Runtime error: load_data("data/x.tmp"): `data/x.tmp` is an editor temp file, so the build never reads it
+  --> content/index.md:4:4
+  |
+4 | {{ load_data("data/x.tmp") }}
+  |    ^
 ```
 
 ### include
@@ -450,7 +455,7 @@ items = [
 
 With `links/home.toml` holding one link, `site.params.links` holds three.
 Include tables work in `[params]`, `[collections]` and any other table.
-A table that holds `include` and another key is a plain value, so add a second key, or rename the key, to keep a table named `include` as it is.
+A table that holds `include` and another key is a plain value, so to keep a table whose only key is `include` as it is, add a second key or rename the key.
 
 An include table's path is relative to the file that holds the table, and it must stay inside the site.
 An included file can hold include tables and `include` globs of its own.

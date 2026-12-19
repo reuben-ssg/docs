@@ -13,6 +13,8 @@ To pull a piece of Markdown into a page instead, use an [include](@/guide/includ
 ## Write a module
 
 Put a `.rhai` file in `modules/`.
+Where a path names the file, Reuben reads the extension without regard to case, so `"./b.RHAI"` in a `_dir.toml` and `import "b.RHAI"` both work.
+A bare module name, such as `b`, looks for `b.rhai`.
 The file's name, without `.rhai`, is the module's name, so `modules/price.rhai` is the `price` module.
 A module in a subfolder, such as `modules/shop/price.rhai`, is named with a `/`, as in `shop/price`.
 

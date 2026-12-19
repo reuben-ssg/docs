@@ -107,11 +107,12 @@ dist/index.html
 ### Fix your own links
 
 [Source links](@/guide/linking.md), such as `@/about.md`, follow each page to its new address on their own.
-A plain link to a previous address still works, but the [`link-target` check](@/guide/checks.md) warns about it, so the site's own links skip the redirect:
+A plain link to a previous address still works, but the [`link-target` check](@/guide/checks.md) warns about it, so the site's own links skip the redirect.
+Here `content/blog/hello.md` links to `/about.html`, and the site has no layout of its own, so the line is one of Reuben's built-in page shell:
 
 ```text
 warning[link-target]: links to `/about.html`, which redirects to `/about/`; link to the page
-  --> content/blog/hello.md (built as blog/hello/index.html, line 4)
+  --> content/blog/hello.md (built as blog/hello/index.html, line 12)
 ```
 
 Change each such link to a source link, then run the check until it is clean:

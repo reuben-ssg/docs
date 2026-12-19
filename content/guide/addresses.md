@@ -162,6 +162,13 @@ prev_address = "/blog/:year-:month-:day-:slug/"
 ```
 
 Either fix resolves the warning, and the build then writes a redirect from `/blog/2024-05-01-hello/` to `/blog/hello/`.
+The `_dir.toml` pattern applies to every page in the folder, so each page there without a `date` gets a warning on every build instead:
+
+```text
+warning: content/blog/rye.md gets no redirect from `prev_address` `/blog/:year-:month-:day-:slug/` (set in content/blog/_dir.toml): the pattern uses a date token but the page has no `date`; give it an `aliases` entry if it had a previous address
+```
+
+Give such a page an `aliases` entry, or use an alias on each dated page instead of the pattern, as [Redirects](@/guide/redirects.md#redirect-a-folder-with-prev_address) explains.
 [Redirects](@/guide/redirects.md) explains `aliases` and `prev_address`.
 The warning goes away before Reuben 1.0.
 

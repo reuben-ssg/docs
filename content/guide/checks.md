@@ -236,7 +236,7 @@ warning[shadowed-function]: `fn len(s)` replaces Rhai's built-in `len/1`, so ins
 Found 2 warnings in 1 file
 ```
 
-A sidecar function named after one of Reuben's helpers gets its own message, because the page's blocks and layout call the helper, not the sidecar's function.
+A sidecar function with the name and number of parameters of one of Reuben's helpers gets its own message, because the page's blocks and layout call the helper, not the sidecar's function.
 To keep both, give the function another name, or another number of parameters.
 
 A function in a [folder script](@/guide/folder-scripts.md) that replaces one an earlier folder script defines gets a warning too, at the later definition.

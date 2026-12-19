@@ -141,7 +141,8 @@ error: Function not found: amount (i64)
 
 ### Names to avoid
 
-A sidecar function can't share a name with a built-in helper such as `escape`, because blocks and layouts call the helper instead.
+A sidecar function with the name and number of parameters of a built-in helper, such as `fn escape(text)`, is hidden, because blocks and layouts call the helper instead.
+One with another number of parameters, such as `fn escape(text, quote)`, can be called from blocks and the layout.
 A function with the name and number of parameters of a Rhai built-in, such as `fn len(s)`, replaces the built-in, so inside it a call to `len` calls itself.
 The [`shadowed-function` check](@/guide/checks.md#shadowed-function) warns about both.
 
