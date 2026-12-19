@@ -182,4 +182,16 @@ error: content/shop/_dir.toml: `slug` names one page, so it can't be set in `_di
 Found 7 errors in 7 files
 ```
 
+Two pages, or a page and a static file, that build to the same file are one error naming every source that writes it.
+A page built to a file is an error too when another page is written inside a folder of the same name.
+Here `rye.md` and `rye2.md` both set `address: /rye.html` beside a `static/rye.html`, `f.md` sets `address: /f.html`, and `g.md` sets `address: /f.html/g/`:
+
+```text
+error: content/f.md: builds to the file f.html, but ./content/g.md writes inside a folder of that name
+error: content/rye.md: builds to rye.html, which ./content/rye2.md, ./static/rye.html also build to
+Found 2 errors in 2 files
+```
+
+A folder or file name of only dots or spaces, which Windows can't create, is an error too, and so are names that differ only by trailing dots or spaces, such as `notes./` and `notes/`, since Windows drops them.
+
 [`reuben explain`](@/guide/explain.md) shows a page's address on its first line, and its slug as `page.slug`.

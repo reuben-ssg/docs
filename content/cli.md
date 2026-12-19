@@ -164,20 +164,21 @@ If a rebuild fails, Reuben prints the errors in full and keeps serving the last 
 ### Warnings
 
 The first build prints every warning, followed by a count, as `reuben build` does.
-After that, a rebuild prints only the warnings that are new since the last successful rebuild, then a line with the total and what changed.
-Here, on a site whose `a11y.enable` lists `missing-field`, a rebuild added one warning and fixed two:
+After that, a rebuild prints only the warnings that are new since the last successful rebuild, then a line with the total, the files it is in, and what changed.
+Here, on a site whose `a11y.enable` lists `missing-field`, an edit to `content/index.md` added one warning and fixed two:
 
 ```text
 warning[missing-field]: no page has a field named `heor`; did you mean `hero`?
-  --> content/about.md:6:9
+  --> content/index.md:5:9
   |
-6 | {{ page.heor }}
+5 | {{ page.heor }}
   |         ^
-3 warnings (1 new, 2 fixed)
-Rebuilt 1 of 4 pages in 2 ms
+3 warnings in 2 files (1 new, 2 fixed)
+Rebuilt 2 of 2 pages in 3 ms
 ```
 
-When the warnings didn't change, the line gives only the total, as in `3 warnings`.
+When the warnings didn't change, the line gives only the total and the files, as in `3 warnings in 2 files`.
+Plain warnings, such as a skipped `sitemap.xml`, count in the total but not in the files.
 When the last warning is fixed, the line reads `0 warnings (1 fixed)`, and when there are no warnings and nothing was fixed, Reuben prints no line.
 A warning whose line moved counts as one fixed and one new.
 A rebuild that fails prints its errors in full, and only the warnings that are new since the last successful rebuild.
@@ -193,7 +194,15 @@ A rebuild that changes no output reloads nothing.
 
 With `--no-reload`, Reuben still rebuilds on every change, but it adds no reload script and opens no event stream, so you reload the page yourself.
 
-The path `__reuben/` is reserved for the server, so no page or file may build to it.
+The path `__reuben/` is reserved for the server, so no page, static file or redirect may build to it, in any case, such as `__Reuben/`, or with trailing dots, such as `__reuben./`, since macOS and Windows read those as the same folder.
+
+### Addresses
+
+`reuben serve` serves each page at the address the build gives it.
+Under `trailing_slash = false`, it serves `hello.html` at `/hello`, and redirects `/hello/` to it.
+With the default, it serves `hello/index.html` at `/hello/`, and redirects `/hello` to it, as it does `/docs` to `/docs/` for a static `docs/index.html`.
+Live reload follows a page at either address.
+[Page addresses](@/guide/addresses.md) describes `trailing_slash`.
 
 ## The .reuben-cache folder
 
@@ -307,6 +316,7 @@ page.url             "/guide/intro/"                                            
 page.path            "guide/intro.md"                                                        computed
 page.slug            "intro"                                                                 computed
 page.collection      "docs"                                                                  computed
+page.collections     ["docs"]                                                                computed
 page.toc             [#{"id": "intro", "level": 1, "text": "Intro"}]                         computed
 site.title           "Deli"                                                                  reuben.toml:1
 site.base_url        "https://example.com/"                                                  reuben.toml:2

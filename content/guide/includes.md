@@ -13,6 +13,7 @@ To share functions instead of content, use a [module](@/guide/modules.md).
 
 Put a `.md` file in `includes/`.
 An include is Markdown with [Rhai blocks](@/guide/rhai-blocks.md), with no front matter, and it reads its parameters from `include`.
+Reuben reads the extension without regard to case, so an include saved as `callout.MD` works too, called by that name.
 
 This include, `includes/callout.md`, wraps a message in a box:
 
@@ -58,6 +59,9 @@ Because an include sees only its parameters, `site` and `data`, Reuben renders i
 ## Leave a parameter empty
 
 Reading a parameter the call didn't pass is an error, so a typo can't print nothing silently.
+Reuben reports it when the read runs, so a read that a test guards, or that sits on a branch the include doesn't take, is fine.
+`include["text"]` is checked the same way as `include.text`.
+
 To leave one empty on purpose, pass Rhai's empty value, `()`:
 
 ```markdown
@@ -65,6 +69,47 @@ To leave one empty on purpose, pass Rhai's empty value, `()`:
 ```
 
 The include supplies a fallback with Rhai's `??` operator, as in `include.caption ?? "Prices"`, or tests the value with `if include.caption != () { … }`.
+
+To make a parameter optional, so a call can leave it out, test for it with `in` or read it with `get()`.
+This include, `includes/note.md`, works with or without a `title` or a `text`:
+
+```markdown
+{{ if "title" in include { include.title } else { "Note" } }}: {{ include.get("text") ?? "nothing" }}
+```
+
+`{{ include("note.md", #{ text: "Hi" }) }}` builds `<p>Note: Hi</p>`, and `{{ include("note.md") }}` builds `<p>Note: nothing</p>`.
+
+## What include holds
+
+`include` isn't a map but a value of its own type, `IncludeArgs`, so `type_of(include)` gives `"IncludeArgs"`.
+These work on it as on a map:
+
+- Reading a key, as in `include.text` or `include["text"]`.
+- `in`, as in `"text" in include`.
+- `keys()`, `values()`, `len()`, `is_empty()` and `get()`.
+- Passing it on, with `include(name, include)` or inside a map, as in `include(name, #{ all: include })`.
+
+Comparing it with `==` gives `false`, and adding to it with `+` or `mixin`, `filter()` and `to_json()` don't work on it:
+
+```text
+error: Function not found: to_json (IncludeArgs) (called from `content/about.md`)
+  --> includes/idx.md:1:12
+  |
+1 | {{ include.to_json() }}
+  |            ^
+```
+
+A function given `include`, as in `m::f(include)`, keeps the check, so reading a parameter the call didn't pass is an error that names the function's file.
+Have the function test for an optional one with `"x" in p` or `p.get("x")`:
+
+```text
+error: a function given `include` reads `title` in `modules/fmt.rhai`, but the call to `includes/idx.md` passes no `title`; to leave it empty on purpose, pass `title: ()`, or have the function test for it with `"title" in` or `.get("title")` (line 1, position 16) (called from `content/about.md`)
+  --> includes/idx.md:2:9
+  |
+2 | {{ fmt::title(include) }}
+  |         ^
+  = in function `title` (modules/fmt.rhai:1:16)
+```
 
 ## Use a module in an include
 
@@ -105,12 +150,16 @@ The strings in that block use double quotes, because Rhai's backtick strings don
 
 ## Headings
 
-The headings in an include join the page's table of contents, so `page.toc` and the "on this page" list show them.
-When a page uses the same include twice, the second copy's heading ids get `-2`, then `-3`, so every anchor stays unique: the second price list above gets `id="price-list-2"`.
+The headings in an include join the page's table of contents, so `page.toc` in the page's layout and the "on this page" list show them.
+When a page uses the same include twice, the second copy's heading ids get `-1`, then `-2`, as a page's own repeated headings do, so every anchor stays unique: the second price list above gets `id="price-list-1"`.
+A `#fragment` link in an include points at the heading in its own copy.
+
+Headings from `markdown()` get ids and join the table of contents too, so the ids of the page's own repeated headings after them can shift.
+Headings from an include in a layout get ids unique on the page, but they don't join `page.toc`.
 
 ## Script includes
 
-A `.rhai` include in a subfolder of `includes/`, such as `includes/scripts/table.rhai`, builds its content in Rhai.
+A `.rhai` include, such as `includes/scripts/table.rhai`, builds its content in Rhai.
 Its last expression is the content, as Markdown:
 
 ```rhai
@@ -124,7 +173,7 @@ let caption = include.caption ?? "Prices";
 ```
 
 A value made with `raw()` passes through as HTML instead.
-A `.rhai` file directly in `includes/` is a [module](@/guide/modules.md) from before 0.4.0, and Reuben asks you to move it to `modules/`.
+A `.rhai` file can sit directly in `includes/` too, so `include("table.rhai")` works without a subfolder.
 
 ## Includes next to the pages
 
@@ -140,7 +189,24 @@ A name without `./` or `../`, such as `"callout.md"`, is looked up in the site's
 ## Links in an include
 
 A link or image in an include can't be relative, because an include has no page of its own for it to be relative to.
+That goes for Markdown links and for `href` and `src` in raw HTML alike.
 Use a [page link](@/guide/linking.md) (`@/guide/rules.md`), a root-relative URL (`/guide/rules/`), an external URL, or a `#fragment`.
+
+## Front matter
+
+An include has no front matter.
+An include whose first line is `---` or `+++` has front matter only when a matching closing line follows, and then Reuben rejects it:
+
+```text
+error: `includes/fm.md` starts with front matter, which an include can't have; pass values in the `include()` map instead, or, if the first line is meant as a thematic break, write it as `***` (called from `content/about.md`)
+  --> includes/fm.md:1:1
+  |
+1 | ---
+  | ^
+```
+
+Without a closing line, the first line is part of the include's content, where `---` is a thematic break and `+++` is text.
+To start an include with a thematic break, write it as `***`.
 
 ## Override an include from a theme
 
@@ -155,13 +221,13 @@ A missing parameter names the include, the key, and the calling page:
 
 ```text
 error: `includes/callout.md` line 3 reads `include.text`, but the call passes no `text`; to leave it empty on purpose, pass `text: ()` (called from `content/about.md`)
-  --> includes/callout.md:3:21
+  --> includes/callout.md:3:20
   |
 3 | {{ markdown(include.text) }}
-  |                     ^
+  |                    ^
 ```
 
-A relative link names the link and the forms to use instead:
+A relative link, in Markdown or in raw HTML, names the link and the forms to use instead:
 
 ```text
 error: link `rules.md` is relative, but an include has no page of its own for it to be relative to; use a source link (`@/guide/rules.md`), a root-relative URL (`/guide/rules/`), an external URL or a `#fragment` (called from `content/about.md`)
@@ -169,6 +235,14 @@ error: link `rules.md` is relative, but an include has no page of its own for it
   |
 1 | Read the [rules](rules.md) first.
   |          ^
+```
+
+```text
+error: link `rules/` is relative, but an include has no page of its own for it to be relative to; use a source link (`@/guide/rules.md`), a root-relative URL (`/guide/rules/`), an external URL or a `#fragment` (called from `content/about.md`)
+  --> includes/links.md:1:19
+  |
+1 | Read the <a href="rules/">rules</a>.
+  |                   ^
 ```
 
 An include that includes itself, directly or through others, names the loop:

@@ -103,6 +103,7 @@ page.url            "/docs/order/"                                              
 page.path           "docs/order.md"                                                         computed
 page.slug           "order"                                                                 computed
 page.collection     "docs"                                                                  computed
+page.collections    ["docs"]                                                                computed
 page.toc            []                                                                      computed
 site.title          "Deli docs"                                                             reuben.toml:1
 site.base_url       "https://deli.example/"                                                 reuben.toml:2
@@ -124,6 +125,7 @@ Each row after it has three columns: the name, its value, and its source.
 | `menu.toml:2`                     | A config key that an [included file](@/configuration.md#include-tables) set, at its line in that file. |
 | `computed`                        | Reuben set the value itself, such as `page.url` and `page.toc`.      |
 | `collection docs`                 | A collection. The value is its page count.                           |
+| `folder script content/shared/cards.rhai (content/blog/_dir.toml)` | A [folder script](@/guide/folder-scripts.md#explain-a-page), and the `_dir.toml` that names it. |
 | `built-in`                        | A built-in helper.                                                   |
 
 Each group of rows tells you something:
@@ -133,7 +135,8 @@ Each group of rows tells you something:
 - `site.*` rows hold the site's title, base URL, and each `params` value.
 - `data.*` rows hold one row for each data file, and for each [data script](@/guide/data.md).
 - `collections.*` rows list each [collection](@/guide/collections.md) with its page count.
-- Rows with no prefix are variables from the page's [sidecar script](@/guide/sidecars.md), such as `cheapest`.
+- Rows with no prefix are variables from the page's [sidecar script](@/guide/sidecars.md), such as `cheapest`, or from its folder scripts.
+- `scripts` rows list the [folder scripts](@/guide/folder-scripts.md) the page runs, in order, as in `1 of 3`.
 - `name/arity` rows are functions the page can call.
   A sidecar's functions come first, as in `format_price/1`, and then each [module](@/guide/modules.md) function the page binds, under the namespace the page calls it by, as in `badge::badge/1`.
   The number is how many parameters the function takes, the parentheses list their names, and the source names the file that defines it.
@@ -162,16 +165,17 @@ This is a page whose sidecar reads past the end of a list:
 ```text
 content/broken.md (/broken/)
 
-page.title       "Broken"                                                                content/broken.md:2
-page.draft       false                                                                   computed
-page.url         "/broken/"                                                              computed
-page.path        "broken.md"                                                             computed
-page.slug        "broken"                                                                computed
-page.collection  ""                                                                      computed
-page.toc         []                                                                      computed
-site.title       ""                                                                      computed
-site.base_url    "/"                                                                     computed
-helpers          raw, escape, markdown, sort_by, load_data, url_for, format_date, asset  built-in
+page.title        "Broken"                                                                content/broken.md:2
+page.draft        false                                                                   computed
+page.url          "/broken/"                                                              computed
+page.path         "broken.md"                                                             computed
+page.slug         "broken"                                                                computed
+page.collection   ""                                                                      computed
+page.collections  []                                                                      computed
+page.toc          []                                                                      computed
+site.title        ""                                                                      computed
+site.base_url     "/"                                                                     computed
+helpers           raw, escape, markdown, sort_by, load_data, url_for, format_date, asset  built-in
 error: Array index 5 out of bounds: only 2 elements in array
   --> content/broken.rhai:2:18
   |
