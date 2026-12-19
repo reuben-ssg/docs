@@ -323,7 +323,13 @@ error: reuben.toml: config: two collections are named "posts": `[collections.blo
 error: reuben.toml: config: two collections are named "essays": the folder `content/essays` and `[collections.writing]`; give one another `name`
 ```
 
-A clash between two entries is reported even when one of them has another error, such as a folder that doesn't exist.
+A clash between two entries is reported even when one of them has another error, such as a mistyped value or a folder that doesn't exist:
+
+```text
+error: reuben.toml: config: `collections.notes.sort`: invalid type: integer `3`, expected a string
+error: reuben.toml: config: two collections are named "x": `[collections.notes]` and `[collections.writing]`; give one another `name`
+Found 2 errors in 1 file
+```
 
 Each folder in `folders` and `exclude` must exist, an `exclude` must be inside one of the collection's folders, and no folder in `folders` can be inside another:
 

@@ -166,6 +166,14 @@ It checks the moved site as the build checks it, with and without drafts, so the
 
 - A new address that collides with another page, a static file or a redirect.
 - A published page left linking to a page that is a draft at its new place.
+  A page that becomes a draft gets no alias, so a mention of its address elsewhere stops the move too:
+
+  ```text
+  error: `content/blog/hello.md` is a draft after the move, which the build leaves out, but `content/index.md` links to it
+  error: layouts/default.html:5: `/blog/hello/` names a file that moves, where `mv` doesn't rewrite it; change it by hand and run `mv` again
+  2 errors; nothing was moved
+  ```
+
 - A source path, or a relative include or module name, in a script or a block, such as `url_for("@/blog/hello.md")` in a layout.
   `mv` doesn't rewrite scripts, so change these by hand first.
 - A moved static file's address in a place `mv` can't rewrite, such as a stylesheet, `_headers`, a `data/` file or a config file:
@@ -190,7 +198,7 @@ note: content/shop/hello.md:1: takes other folder defaults at its new place, so 
 | ``error: `content/blog/hello.md` and `static/hello.md` aren't both under content/ or both under static/`` | A move can't go from one to the other. |
 | ``error: `content/index.md` takes its address from its name, so nothing can move from or onto it`` | The home page and `404.md` keep their names.                |
 | An error that `content/blog` can't move into itself, at `content/blog/sub`     | A folder can't move inside itself.                                    |
-| ``error: `content/blog/index.md` would replace `content/blog/index.md`, which exists`` | The destination exists.                                       |
+| ``error: `content/hello.md` can't move to `content/blog/hello.md`, which exists`` | The destination exists, here for `reuben mv content/hello.md content/blog/`. |
 | ``error: `content/blog/hello.md` would be something else at `content/blog/hello.rhai`: a name the build skips, a script, or another type of page`` | The new name would change what the file is. |
 | ``error: `content/notes/rye.png` isn't a page, a folder or a static file; move the page or folder it belongs to`` | A file in `content/` that isn't a page moves only with its folder. |
 | ``error: `content/drafts/hello.md` is ignored by `ignore` (`content/drafts`), so the build never reads it`` | The source or destination is [ignored](@/configuration.md#ignore). |
@@ -238,6 +246,16 @@ note: content/blog/n.md:1: is in other collections at its new place: joins `writ
 ```
 
 A moved page that runs other folder scripts at its new place gets the folder defaults note, naming `scripts`.
+A folder that holds folder scripts moves with them, even when it holds nothing else, and each `_dir.toml` that names them is rewritten.
+Here `content/blog/_dir.toml` and `content/menu/_dir.toml` both name `../shared/cards.rhai`, and `content/shared/` holds only scripts:
+
+```text
+moved content/shared -> content/common
+content/blog/_dir.toml:1: "../shared/cards.rhai" -> "../common/cards.rhai"
+content/menu/_dir.toml:1: "../shared/cards.rhai" -> "../common/cards.rhai"
+dry run: nothing was changed
+```
+
 A move that would name one folder script twice on one folder path is refused:
 
 ```text
@@ -253,11 +271,19 @@ error: `content/blog/blog-helpers.md` would make the folder script `content/blog
 ## Paths
 
 Each path can be relative to the site root, or absolute inside the site.
-To give paths relative to the current folder, run `reuben mv` from a folder inside the site and pass the site root with `--root`:
+A path is relative to the current folder only when you pass the site root with `--root` and run `reuben mv` from a folder inside the site:
 
 ```sh
 cd content/blog
 reuben mv --root ../.. hello.md ../shop/
+```
+
+Without `--root`, the current folder is the site root, so from `content/blog`, `reuben mv hello.md ../shop/` looks for `hello.md` at the site root and fails.
+A path outside the site, such as `/tmp/x.md`, is an error naming only that path, even when the other path is fine:
+
+```text
+error: `/tmp/x.md` isn't under content/ or static/
+1 error; nothing was moved
 ```
 
 `reuben mv` reads `reuben.toml` without any environment, so an `ignore` set only in a `reuben.<name>.toml` doesn't apply to it.

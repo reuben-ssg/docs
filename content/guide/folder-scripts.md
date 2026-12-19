@@ -150,6 +150,7 @@ A folder script that fails as it runs is one error listing every page it failed 
 error: content/a/_dir.toml: config: `scripts`: `missing.rhai` isn't a file: there's no `content/a/missing.rhai`
 error: content/b/_dir.toml: config: `scripts`: `../shared/cards.rhai` is named twice, so it would run twice
 error: content/c/_dir.toml: config: `scripts`: `../../reuben.rhai` leads outside content/; folder scripts live under content/
+error: content/d/_dir.toml: config: `scripts`: `content/d/p.rhai` is the sidecar of `content/d/p.md`; a folder script can't also be a page's sidecar, so rename it
 error: Unexpected ';'
   --> content/e/broken.rhai:1:9
   |
@@ -163,7 +164,7 @@ error: Indexer unavailable: () [i64]
   = while rendering content/f/p1.md and content/f/p2.md
 error: content/g.md: config: `scripts` names folder scripts, so it can only be set in a `_dir.toml`; rename a field of your own that uses the name
 error: content/shared/_dir.toml: config: `scripts` must be a list of `.rhai` files, such as `scripts = ["blog.rhai"]`
-Found 7 errors in 7 files
+Found 8 errors in 8 files
 ```
 
 A script that a folder above already names is named twice on that path too:
@@ -174,3 +175,12 @@ error: content/blog/recipes/_dir.toml: config: `scripts`: `../../shared/cards.rh
 
 A folder script moves only with the folder that holds it, since `reuben mv` refuses to move a single `.rhai` file.
 When a folder that holds folder scripts moves, [`reuben mv`](@/guide/moving.md#collections-and-folder-scripts) rewrites `scripts` in each `_dir.toml` that names them.
+That works for a folder that holds only scripts too, such as `content/shared/`.
+With a `content/menu/_dir.toml` that also names `../shared/cards.rhai`, `reuben mv --dry-run content/shared content/common` prints:
+
+```text
+moved content/shared -> content/common
+content/blog/_dir.toml:1: "../shared/cards.rhai" -> "../common/cards.rhai"
+content/menu/_dir.toml:1: "../shared/cards.rhai" -> "../common/cards.rhai"
+dry run: nothing was changed
+```
