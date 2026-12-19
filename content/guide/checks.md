@@ -1,6 +1,6 @@
 ---
 title: Checks
-weight: 12
+weight: 13
 description: The accessibility and script rules Reuben checks, where each one runs, and how to switch each one off or on.
 ---
 

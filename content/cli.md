@@ -320,6 +320,39 @@ If no page matches, Reuben reports an error that ends with the forms it accepts:
 no page matches `nope.md`: give a path like content/blog/x.md, a path under content/ like blog/x.md, or a URL like /blog/x/
 ```
 
+## reuben mv
+
+```sh
+reuben mv [OPTIONS] <FROM> <TO>
+```
+
+`reuben mv` moves a page, a folder under `content/`, or a file or folder under `static/`, and rewrites every link to what moved.
+`reuben move` is the same command.
+A moved page whose address changes gets its previous address added to its `aliases`, so the previous address redirects to it.
+
+| Option          | What it does                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `<FROM>`        | What to move, under `content/` or `static/`.                                                       |
+| `<TO>`          | Where it goes: a new path, or an existing folder to move it into.                                   |
+| `--root <ROOT>` | The site root. Default `.`.                                                                        |
+| `--dry-run`     | Prints what would change, and changes nothing.                                                      |
+
+Each path is relative to the site root, or absolute inside the site.
+When you run it from a folder inside the site and name the site root with `--root`, a path can also be relative to the current folder.
+`reuben mv` prints each rename, each rewritten link, each added alias and each note:
+
+```text
+moved content/notes/hello.md -> content/blog/hello.md
+content/index.md:4: @/notes/hello.md -> @/blog/hello.md
+content/index.md:4: notes/hello.md -> blog/hello.md
+alias /notes/hello/ added to content/blog/hello.md
+note: layouts/default.html:5: mentions `/notes/hello/`, which moves to `/blog/hello/`
+```
+
+With `--dry-run`, it ends with `dry run: nothing was changed`.
+If the move would break the site, it prints every problem, ends with a count such as `2 errors; nothing was moved`, changes nothing, and exits with status 1.
+[Move pages and files](@/guide/moving.md) describes what it rewrites and what stops a move.
+
 ## reuben css highlight
 
 ```sh

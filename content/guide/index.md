@@ -27,5 +27,6 @@ The pages build on each other, so read them in this order the first time:
 9. [Page addresses](@/guide/addresses.md) choose where each page is served, for the whole site, a folder, or one page.
 10. [Redirects](@/guide/redirects.md) keep a page's previous addresses working.
 11. [Move to pretty addresses](@/guide/pretty-addresses.md) moves a site from `.html` addresses to ones that end in `/`.
-12. [Checks](@/guide/checks.md) warn about accessibility problems in your pages and likely mistakes in your scripts.
-13. [Explain a page](@/guide/explain.md) shows every name a page can use and the file that set it.
+12. [Move pages and files](@/guide/moving.md) moves a page, a folder or a static file with `reuben mv`, rewriting every link to it.
+13. [Checks](@/guide/checks.md) warn about accessibility problems in your pages and likely mistakes in your scripts.
+14. [Explain a page](@/guide/explain.md) shows every name a page can use and the file that set it.

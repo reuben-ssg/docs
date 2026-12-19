@@ -6,6 +6,7 @@ description: Link to a page by its source file, so links keep working when a pag
 
 Link to a page by naming its source file, and Reuben writes the page's real URL into the built site.
 Links then keep working when a page moves or its URL changes, and Reuben reports every link that doesn't resolve.
+To move a page's file, use [`reuben mv`](@/guide/moving.md), which rewrites every source link to it.
 
 ## Write a source link
 
