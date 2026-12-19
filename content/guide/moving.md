@@ -193,7 +193,7 @@ note: content/shop/hello.md:1: takes other folder defaults at its new place, so 
 | ``error: `content/blog/index.md` would replace `content/blog/index.md`, which exists`` | The destination exists.                                       |
 | ``error: `content/blog/hello.md` would be something else at `content/blog/hello.rhai`: a name the build skips, a script, or another type of page`` | The new name would change what the file is. |
 | ``error: `content/notes/rye.png` isn't a page, a folder or a static file; move the page or folder it belongs to`` | A file in `content/` that isn't a page moves only with its folder. |
-| ``error: `content/drafts/hello.md` is ignored by `ignore` (`content/drafts`), so the build never reads it`` | The source or destination is ignored by `ignore` in `reuben.toml`. |
+| ``error: `content/drafts/hello.md` is ignored by `ignore` (`content/drafts`), so the build never reads it`` | The source or destination is [ignored](@/configuration.md#ignore). |
 | ``error: `static/menu.toml` is a config file another config file includes; move it by hand and change what names it`` | Another config file includes it. |
 
 A folder move that would ignore a file inside it, or stop ignoring one, is refused with the same message as a move to an ignored path.

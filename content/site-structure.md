@@ -16,7 +16,8 @@ It looks for these folders and files in the site root, folders first, each group
 | `layouts/`     | HTML layouts that wrap pages. |
 | `modules/`     | Rhai files (`.rhai`) of functions that pages and layouts can call. |
 | `static/`      | Files Reuben copies to the root of the output, such as images and stylesheets. Files that start with front matter are rendered as templates, and CSS files named `_name.css` are import-only partials that Reuben never writes out. |
-| `reuben.toml`  | The site configuration. It is optional. |
+| `reuben.<name>.toml` | An environment overlay, merged over `reuben.toml` by `--env <name>`. |
+| `reuben.toml`  | The site configuration. It is optional, and it can include other TOML files. |
 
 The Feature guide explains how pages use these folders: [Data](@/guide/data.md) covers `data/`, [Includes](@/guide/includes.md) covers `includes/`, [Layouts](@/guide/layouts.md) covers `layouts/`, and [Modules](@/guide/modules.md) covers `modules/`.
 [Configuration](@/configuration.md) covers `reuben.toml`.
@@ -26,5 +27,7 @@ The Feature guide explains how pages use these folders: [Data](@/guide/data.md) 
 A file in `content/` whose name starts with `_` isn't published, except a `_name.css` partial, which a stylesheet can still import.
 A `_name.md` file there can be an [include](@/guide/includes.md#includes-next-to-the-pages) for the pages near it.
 
-Reuben ignores files and folders under `content/` whose names start with a dot.
-It never publishes `.DS_Store`, `Thumbs.db`, `.swp` files or files whose names end in `~`.
+By default, Reuben ignores files and folders under `content/` whose names start with a dot.
+Dot files in the other folders, such as `data/.env.toml`, are read.
+To skip other paths, or dot files elsewhere, list globs in [`ignore`](@/configuration.md#ignore) in `reuben.toml`.
+Reuben never reads `.DS_Store`, `Thumbs.db`, or the temp files editors write, such as `.swp` and `.tmp` files and files whose names end in `~`.

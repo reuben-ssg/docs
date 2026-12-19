@@ -15,7 +15,8 @@ The [Site structure](@/site-structure.md) page lists the files and folders Reube
 
 `reuben.toml` sits in the site root.
 A site without one builds with the defaults in the table below.
-Reuben treats an unknown key as an error and names it, so a typo can't pass silently:
+Reuben treats an unknown key as an error and names it, so a typo can't pass silently.
+It reports every config error in one run: each unknown key, each mistyped value, each bad include and each missing environment.
 
 ```text
 error: reuben.toml: config: unknown field `titel`, expected one of `title`, `base_url`, `theme`, `params`, `collections`, `sitemap`, `trailing_slash`, `css`, `markdown`, `assets`, `redirects`, `a11y`, `ignore`
@@ -36,6 +37,7 @@ Found 1 error in 1 file
 | `assets`      | table            | see below    | Whether Reuben hashes static file names and writes cache headers.    |
 | `redirects`   | table            | see below    | How Reuben writes the redirects from pages' previous addresses.      |
 | `a11y`        | table            | see below    | Which check rules to switch off, and which script checks to switch on. |
+| `ignore`      | list of globs    | `["content/**/.*"]` | Site paths that no build, check or `serve` reads.             |
 | `include`     | list of globs    | none         | More TOML files to merge into the configuration.                     |
 
 ### title and base_url
@@ -323,30 +325,164 @@ For the script rules, a folder or page setting covers only those pages' own bloc
 Findings print as warnings and never fail `reuben build`.
 `reuben check` fails on them only with `--fail-on-warning`.
 
+### ignore
+
+`ignore` lists globs of site paths, relative to the site root, that no build, check or `serve` reads:
+
+```toml
+ignore = ["content/**/.*", "content/drafts", "static/**/*.psd"]
+```
+
+A folder that a glob matches is skipped whole, and a trailing `/` or a leading `./` is allowed.
+`*` matches within one name, and `**` matches across folders.
+A glob that starts with `/` is an error:
+
+```text
+error: reuben.toml: config: ignore: `/content/drafts` starts with `/`; globs are relative to the site root
+```
+
+The default is `["content/**/.*"]`, which skips dot files and folders under `content/`.
+Setting `ignore` replaces the default, so keep `"content/**/.*"` in your list to go on skipping them.
+Dot files in `data/`, `layouts/`, `includes/` and `modules/` are read, so add a glob such as `"data/**/.*"` to skip them.
+
+An ignored file is as good as missing:
+
+- An ignored layout, include or module counts as missing, so the theme's is used.
+- A link to an ignored page is broken, as a link to a page that doesn't exist is.
+- A CSS `@import` or a `load_data()` of an ignored file is an error that says why:
+
+```text
+error: Runtime error: load_data("content/drafts/list.json"): `content/drafts/list.json` is ignored by `ignore` (`content/drafts`), so the build never reads it
+  --> content/index.md:6:4
+  |
+6 | {{ load_data("content/drafts/list.json") }}
+  |    ^
+```
+
+`reuben explain` of an ignored file says so and names the glob:
+
+```text
+error: .: `content/drafts/plan.md` is ignored by `ignore` (`content/drafts`), so the build never reads it
+```
+
+Whatever `ignore` says, a build skips `.DS_Store`, `Thumbs.db`, and the temp files that editors write while you work: `.#*`, `.goutputstream-*`, `*.kate-swp`, `*.swp`, `*.swx`, `*.tmp` and names ending in `~`.
+`load_data()` of an editor temp file is an error too:
+
+```text
+error: Runtime error: load_data("content/blog/.#hello.md"): `content/blog/.#hello.md` is an editor temp file, so the build never reads it
+```
+
 ### include
 
-`include` is a list of globs, relative to the site root.
-Reuben merges the files each glob matches into the configuration after `reuben.toml`, taking the globs in order and the matches of each glob in sorted path order:
+`include` at the top level of a config file is a list of globs, relative to the site root.
+Reuben merges the files each glob matches into the configuration after the file that names them, taking the globs in order and the matches of each glob in sorted path order:
 
 ```toml
 include = ["config/*.toml"]
 ```
 
 Tables merge key by key, and any other value replaces the one before it.
-`include` works only in `reuben.toml`.
-An included file that has its own `include` is an error with this message:
+An included file can have `include` globs of its own, whose matches merge right after it.
+A glob with a `..` part, or an absolute one, is an error, and so is a match that leads out of the site through a link:
 
 ```text
-`include` is only allowed in `reuben.toml`
+error: reuben.toml: config: the include glob `../shared/*.toml` has a `..`; globs are relative to the site root and stay inside it
 ```
+
+`include` at the top level must be a list, so a string there is an error that points to include tables:
+
+```text
+error: reuben.toml: config: `include` at the top level must be a list of globs: invalid type: string "config/params.toml", expected a sequence; to include a file as a value, use a table such as `menu = { include = "menu.toml" }`
+```
+
+### Include tables
+
+A table whose only key is `include`, anywhere below a config file's top level, is replaced by the TOML file it names.
+Use one to keep a long value, such as a menu, in a file of its own:
+
+```toml
+[params]
+menu = { include = "menu.toml" }
+```
+
+```toml
+# menu.toml
+soup = "Tomato"
+sandwich = "Reuben"
+```
+
+Scripts then read `site.params.menu.soup`.
+In a list, an include table becomes one item, the included file's table.
+A file whose only key is `items`, a list, supplies several items at that point instead:
+
+```toml
+[params]
+links = [
+  { include = "links/home.toml" },
+  { include = "links/more.toml" },
+]
+```
+
+```toml
+# links/more.toml
+items = [
+  { label = "Menu", url = "/menu/" },
+  { label = "Hours", url = "/hours/" },
+]
+```
+
+With `links/home.toml` holding one link, `site.params.links` holds three.
+Include tables work in `[params]`, `[collections]` and any other table.
+A table that holds `include` and another key is a plain value, so add a second key, or rename the key, to keep a table named `include` as it is.
+
+An include table's path is relative to the file that holds the table, and it must stay inside the site.
+An included file can hold include tables and `include` globs of its own.
+The globs stay relative to the site root, and their matches merge into the included file.
+
+A cycle of includes is an error naming the whole chain, and an error in an included file, such as an unknown key, names that file.
+Reuben reports these together with every other config error.
+Take this `reuben.toml`, where `menu.toml` and the `a.toml` it includes include each other, `hours.toml` doesn't exist, and `config/params.toml` has a typo:
+
+```toml
+title = "Deli"
+sitemap = "yes"
+include = ["config/*.toml", "../shared/*.toml"]
+
+[params]
+menu = { include = "menu.toml" }
+hours = { include = "hours.toml" }
+```
+
+`reuben build --env production --env staging`, with neither environment file present, reports every problem at once:
+
+```text
+error: menu.toml: config: includes form a cycle: menu.toml -> a.toml -> menu.toml
+error: reuben.production.toml: config: there is no `reuben.production.toml` for `--env production`; create it, or check the name
+error: reuben.staging.toml: config: there is no `reuben.staging.toml` for `--env staging`; create it, or check the name
+error: reuben.toml: config: `params.hours`: the included `hours.toml` doesn't exist
+error: reuben.toml: config: `sitemap`: invalid type: string "yes", expected a boolean
+error: reuben.toml: config: the include glob `../shared/*.toml` has a `..`; globs are relative to the site root and stay inside it
+error: config/params.toml: config: unknown field `titel`, expected one of `title`, `base_url`, `theme`, `params`, `collections`, `sitemap`, `trailing_slash`, `css`, `markdown`, `assets`, `redirects`, `a11y`, `ignore`
+Found 7 errors in 5 files
+```
+
+[`reuben explain`](@/guide/explain.md) shows each key an included file set at its line in that file.
+For the `menu` example above, with `config/params.toml` setting a `tagline`, it shows these rows:
+
+```text
+site.params.menu.sandwich  "Reuben"                                                                menu.toml:2
+site.params.menu.soup      "Tomato"                                                                menu.toml:1
+site.params.tagline        "Stacked high"                                                          config/params.toml:2
+```
+
+`reuben serve` rebuilds when any config file it read changes, and when an include target that doesn't exist yet appears, even while the config is broken.
 
 ### Environment overlays
 
 Pass `--env <name>` to merge `reuben.<name>.toml` over the configuration.
-`--env` takes one name.
-The merge order is `reuben.toml`, then the files that `include` matches, in glob order with each glob's matches sorted by path, then `reuben.<name>.toml`.
-The overlay merges last, so the result is the same on every run.
-A missing overlay file is not an error.
+Give `--env` more than once to merge several, in the order given.
+The merge order is `reuben.toml` and the files it includes, then each environment file with the files it includes, in `--env` order.
+The environments merge last, so the result is the same on every run.
 
 For example, to set the real address only for production builds, put this in `reuben.production.toml`:
 
@@ -361,7 +497,14 @@ Installed with npm? [Run these with `npx` in front](@/quickstart.md#install-reub
 reuben build --env production
 ```
 
-An overlay can't use `include`.
+With a `reuben.preview.toml` that sets another `base_url`, `reuben build --env production --env preview` takes the preview one, because it merges last.
+
+An environment file can use `include` globs and include tables, as `reuben.toml` can.
+An `--env` that names a file that doesn't exist is an error, as the run above shows, and so is a name that is empty, starts with `.`, or holds `/` or `\`:
+
+```text
+error: .: config: `--env .x`: `.x` isn't an environment name: it names `reuben.<name>.toml`, so it can't be empty, start with `.` or hold `/` or `\`
+```
 
 ## Front matter
 

@@ -272,7 +272,7 @@ reuben check --fail-on-warning
 ```
 
 Add `--drafts` to check draft pages too.
-Add `--env <name>` to check with `reuben.<name>.toml` merged in.
+Add `--env <name>` to check with `reuben.<name>.toml` merged in, and repeat it to merge several.
 A site with nothing to report prints `No problems found in 1 page`.
 
 ## Fix a broken file reference

@@ -67,7 +67,7 @@ Reuben collects every independent error and reports them together, so you see al
 | `--root <ROOT>` | The site root, which contains `content/` and optionally `static/`. Default `.`. |
 | `--out <OUT>`   | The output folder. It defaults to `<root>/dist`.                              |
 | `--drafts`      | Includes pages marked as drafts.                                              |
-| `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists.                  |
+| `--env <NAME>`  | Merges `reuben.<name>.toml` over `reuben.toml`. Repeat it to merge several, in order. |
 | `--jobs <N>`    | Reads, renders, and writes with this many threads.                            |
 | `--cached`      | Builds from `.reuben-cache/` and updates it, rendering only what changed.     |
 | `--clean`       | Deletes `.reuben-cache/` and the output folder before building.               |
@@ -120,7 +120,7 @@ The only thing it writes is the [`.reuben-cache/` folder](#the-reuben-cache-fold
 | `--root <ROOT>` | The site root. Default `.`.                                                     |
 | `--port <PORT>` | The port to listen on, on 127.0.0.1 only. `0` picks a free one. Default `1111`. |
 | `--drafts`      | Includes pages marked as drafts.                                                |
-| `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists.                    |
+| `--env <NAME>`  | Merges `reuben.<name>.toml` over `reuben.toml`. Repeat it to merge several, in order. |
 | `--jobs <N>`    | Reads and renders with this many threads.                                       |
 | `--no-reload`   | Rebuilds on change, but adds no reload script and opens no event stream.        |
 | `--clean`       | Deletes `.reuben-cache/` before starting.                                       |
@@ -138,7 +138,9 @@ If the first build fails, the server doesn't start and Reuben exits with status 
 
 ### Rebuilds
 
-`reuben serve` watches `content/`, `includes/`, `modules/`, `layouts/`, `data/`, and `static/`, the theme folder, `reuben.toml`, every `reuben.<name>.toml`, and the files that `include` pulls in.
+`reuben serve` watches `content/`, `includes/`, `modules/`, `layouts/`, `data/`, and `static/`, the theme folder, `reuben.toml`, every `reuben.<name>.toml`, and every config file that an [include](@/configuration.md#include) pulls in.
+It also rebuilds when an include target that doesn't exist yet appears, even while the config is broken.
+Editors' temp files, such as `.swp` files, don't trigger a rebuild.
 It rebuilds once 40 ms pass with no new file event, so the several events of one editor save make one rebuild.
 A steady stream of events delays a rebuild by at most a second.
 
@@ -242,7 +244,7 @@ It prints every error and every warning, and then a summary line.
 | ------------------- | ------------------------------------------------------------ |
 | `--root <ROOT>`     | The site root. Default `.`.                                  |
 | `--drafts`          | Includes pages marked as drafts.                             |
-| `--env <ENV>`       | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
+| `--env <NAME>`      | Merges `reuben.<name>.toml` over `reuben.toml`. Repeat it to merge several, in order. |
 | `--jobs <N>`        | Reads and renders with this many threads.                    |
 | `--fail-on-warning` | Fails when there are warnings, not only errors.              |
 
@@ -272,7 +274,7 @@ reuben explain [OPTIONS] <PAGE>
 | --------------- | ------------------------------------------------------------ |
 | `<PAGE>`        | The page to explain.                                         |
 | `--root <ROOT>` | The site root. Default `.`.                                  |
-| `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
+| `--env <NAME>`  | Merges `reuben.<name>.toml` over `reuben.toml`. Repeat it to merge several, in order. |
 
 The list covers the page's front matter and computed names, `site`, `data`, `collections`, the variables and functions a sidecar script defines (a `.rhai` file next to the page, with the same name, that runs before the page's blocks), the functions of the modules the page binds, and the built-in helpers.
 A sidecar's `private` functions are listed too, marked `(private)`, because only the sidecar's own functions can call them.

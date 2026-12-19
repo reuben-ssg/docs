@@ -23,7 +23,7 @@ reuben explain /docs/order/
 The first form is the page's source path, the second is its path under `content/`, and the third is its URL.
 `reuben explain` finds a draft page too, without `--drafts`.
 
-Add `--root <ROOT>` to explain a site in another folder, and `--env <name>` to merge `reuben.<name>.toml` over `reuben.toml` first.
+Add `--root <ROOT>` to explain a site in another folder, and `--env <name>` to merge `reuben.<name>.toml` over `reuben.toml` first, repeating it to merge several in order.
 
 ## Read the output
 
@@ -121,6 +121,7 @@ Each row after it has three columns: the name, its value, and its source.
 | --------------------------------- | -------------------------------------------------------------------- |
 | `content/docs/order.md:4`         | A file and line, such as a front matter field, a config key, or a sidecar variable. |
 | `content/docs/_dir.toml:1`        | A folder default. The page's own value wins when it sets the same field. |
+| `menu.toml:2`                     | A config key that an [included file](@/configuration.md#include-tables) set, at its line in that file. |
 | `computed`                        | Reuben set the value itself, such as `page.url` and `page.toc`.      |
 | `collection docs`                 | A collection. The value is its page count.                           |
 | `built-in`                        | A built-in helper.                                                   |
@@ -190,3 +191,9 @@ error: .: no page matches `nope.md`: give a path like content/blog/x.md, a path 
 ```
 
 The `.` at the start of the message is the site root, which is `.` when you run the command from it.
+
+A file that [`ignore`](@/configuration.md#ignore) skips is never a page, and `reuben explain` says which glob skips it:
+
+```text
+error: .: `content/drafts/plan.md` is ignored by `ignore` (`content/drafts`), so the build never reads it
+```
