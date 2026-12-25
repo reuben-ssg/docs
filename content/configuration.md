@@ -607,6 +607,7 @@ Reuben picks a page's layout in this order:
 3. A layout named `default`.
 
 A layout name is a file name in `layouts/`, with or without `.html`.
+A name without the extension, such as `post`, finds `post.html`, and when there's no `post.html`, the extension in another case, such as `post.HTML`.
 Reuben looks in the site's `layouts/` first and then in the theme's.
 If no layout is found and none was named, Reuben wraps the page in a plain built-in page shell.
 If you name a layout that doesn't exist, Reuben reports an error:
