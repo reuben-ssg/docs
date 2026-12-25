@@ -1,10 +1,10 @@
 ---
 title: Collections
-weight: 6
-description: Turn a top-level folder of pages into a sorted list and a tree that layouts can read.
+weight: 7
+description: Turn a folder of pages, or several, into a sorted list and a tree that layouts can read.
 ---
 
-A collection is a top-level folder of `content/` that holds at least one page.
+A collection is a top-level folder of `content/` that holds at least one page, or a set of folders you name in `reuben.toml`.
 Reuben gives every collection to every page and layout as `collections.<name>`, with its pages in order and its folder structure as a tree.
 Use a collection to build a blog index, a list of recent posts, or a sidebar.
 
@@ -29,6 +29,109 @@ layout = "post"
 This renames the collection to `blog`, so scripts read `collections.blog`.
 It sorts the pages by `date`, newest first, because the `-` in front of the field reverses the order.
 It also gives every page in the folder the `post` [layout](@/guide/layouts.md).
+
+A collection set up in `[collections]` always exists, even when no page is in it, such as when every page in its folder is a draft.
+Then `collections.posts.len()` is `0`, where a folder that isn't set up and has no pages has no collection, so `collections.posts.len()` is an error.
+
+## Span several folders
+
+An entry whose name isn't a top-level folder defines an extra collection, beside the automatic one for each folder.
+`folders` lists the folders under `content/` that it spans:
+
+```toml
+[collections.writing]
+folders = ["blog", "essays"]
+exclude = ["blog/archived"]
+sort = "-date"
+```
+
+The site then has `collections.writing` alongside `collections.blog` and `collections.essays`.
+An extra collection without `folders` is an error, because it has no folder of its own:
+
+```text
+error: reuben.toml: config: `[collections.ghost]` isn't a folder under content/; add `folders`
+```
+
+The tree of a collection that spans several folders has one child per folder, so `collections.writing.tree.children` holds a node for `blog` and one for `essays`.
+An extra collection can't set `layout`, since a page's layout comes from the collection of its own top-level folder.
+
+## Leave pages out
+
+`exclude` lists subfolders of the collection's folders to leave out, with everything inside them.
+`where` is a [Rhai](https://rhai.rs/book/) expression that a page must make `true` to be in the collection:
+
+```toml
+[collections.featured]
+folders = ["blog", "essays"]
+where = "page.featured == true"
+```
+
+`where` and `exclude` work in a folder's own entry too, so `exclude = ["blog/archived"]` under `[collections.blog]` leaves those pages out of `collections.blog`.
+A `where` expression sees only `page`, as a script does, but without `page.toc` and `page.collections`, and only Rhai's own functions, without `print`, `debug`, `sleep` and `timestamp`.
+It can't read `site`, `data` or `collections` for now.
+
+Take a site with these pages and both entries above:
+
+```text
+content/
+├── blog/
+│   ├── archived/
+│   │   └── gone.md
+│   ├── hello.md
+│   └── rye.md
+├── essays/
+│   └── pickles.md
+└── index.md
+```
+
+`hello.md` and `gone.md` set `featured: true`, and each page has a `date`.
+`content/index.md` lists the writing:
+
+```markdown
+---
+title: Home
+---
+{%
+let items = "";
+for post in collections.writing {
+    items += `- ${post.title}, ${post.date}` + "\n";
+}
+%}
+
+{{ markdown(items) }}
+
+The blog has {{ collections.blog.len() }} pages, and {{ collections.featured.len() }} pieces are featured.
+```
+
+Reuben builds this HTML:
+
+```html
+<ul>
+<li>On pickles, 2024-06-01</li>
+<li>Hello, 2024-05-01</li>
+<li>Rye, 2024-03-01</li>
+</ul>
+<p>The blog has 3 pages, and 2 pieces are featured.</p>
+```
+
+`gone.md` is in `collections.blog` and `collections.featured`, but `exclude` leaves it out of `collections.writing`.
+
+## Which collections a page is in
+
+`page.collections` lists the public name of every collection a page is in, sorted.
+`page.collection` names the collection of the page's top-level folder, the one its layout comes from, even when a `where` or an `exclude` leaves the page out of it.
+[`reuben explain`](@/guide/explain.md) shows both, here for `content/blog/hello.md`:
+
+```text
+page.collection       "blog"                                                                  computed
+page.collections      ["blog", "featured", "writing"]                                         computed
+collections.blog      3 pages                                                                 collection blog
+collections.essays    1 page                                                                  collection essays
+collections.featured  2 pages                                                                 collection featured
+collections.writing   3 pages                                                                 collection writing
+```
+
+Reuben sets `page.collections` itself, so a front matter field named `collections` is replaced by it.
 
 ## Read a collection
 
@@ -141,7 +244,8 @@ Each page in `.pages` is a map of the page's fields:
 | `url`         | The page's URL, such as `/posts/first/`.                                       |
 | `path`        | The source path under `content/`, such as `posts/first.md`.                    |
 | `slug`        | The last part of the URL.                                                      |
-| `collection`  | The collection's name.                                                         |
+| `collection`  | The name of the collection of the page's top-level folder.                     |
+| `collections` | The names of every collection the page is in, sorted.                          |
 | `toc`         | The page's headings.                                                           |
 
 Any other front matter field, such as `tags`, is in the map too.
@@ -209,10 +313,60 @@ A theme can build a sidebar from the tree with a module like this one; this site
 ## Errors
 
 Two collections can't share a name.
-If you rename a collection to a name that another one has, Reuben reports this error:
+If you give a collection a name that another one has, Reuben reports an error naming both, whether they are two `[collections]` entries or a folder and an entry:
 
 ```text
-error: reuben.toml: config: two collections are named "blog"; rename one under [collections.<folder>]
+error: reuben.toml: config: two collections are named "posts": `[collections.blog]` and `[collections.essays]`; give one another `name`
+```
+
+```text
+error: reuben.toml: config: two collections are named "essays": the folder `content/essays` and `[collections.writing]`; give one another `name`
+```
+
+A clash between two entries is reported even when one of them has another error, such as a mistyped value or a folder that doesn't exist:
+
+```text
+error: reuben.toml: config: `collections.notes.sort`: invalid type: integer `3`, expected a string
+error: reuben.toml: config: two collections are named "x": `[collections.notes]` and `[collections.writing]`; give one another `name`
+Found 2 errors in 1 file
+```
+
+Each folder in `folders` and `exclude` must exist, an `exclude` must be inside one of the collection's folders, and no folder in `folders` can be inside another:
+
+```text
+error: reuben.toml: config: `collections.writing.exclude`: `blog/zzz` isn't a folder under content/
+error: reuben.toml: config: `collections.writing.exclude`: `essays` isn't inside any of the collection's `folders`
+error: reuben.toml: config: `collections.writing.folders`: `blog/archived` is inside `blog`, so its pages would be listed twice; keep only `blog`
+error: reuben.toml: config: `collections.writing.folders`: `nope` isn't a folder under content/
+Found 4 errors in 1 file
+```
+
+A `where` with a syntax error, or one that reads anything but `page`, is a config error.
+A `where` that fails on a page, or gives something other than `true` or `false`, is an error for each way it fails, listing every page that fails that way:
+
+```text
+error: reuben.toml: config: `collections.a.where`: Script is incomplete at position 17 of `where`
+error: reuben.toml: config: `collections.b.where`: Undefined variable: site at position 1 of `where`
+error: `where` of collection `c`: `where` must give true or false
+   --> reuben.toml:13:1
+   |
+13 | where = "page.date"
+   | ^
+   = while rendering content/blog/archived/gone.md, content/blog/hello.md and content/blog/rye.md
+error: `where` of collection `d`: Function not found: len (()) at position 11 of `where`
+   --> reuben.toml:17:1
+   |
+17 | where = "page.tags.len() > 0"
+   | ^
+   = while rendering content/blog/archived/gone.md, content/blog/hello.md and content/blog/rye.md
+Found 4 errors in 1 file
+```
+
+Here each of the entries `a` to `d` sets `folders = ["blog"]`, `a` sets `where = "page.featured =="`, `b` sets `where = "site.title == 1"`, and no page in `blog/` has `tags`.
+To read a field that only some pages have, guard it:
+
+```toml
+where = '"tags" in page && page.tags.len() > 0'
 ```
 
 A `filter` test that doesn't return `true` or `false` is an error, and so is an index past the end of a collection:

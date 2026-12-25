@@ -1,11 +1,12 @@
 ---
 title: Page links
-weight: 8
+weight: 9
 description: Link to a page by its source file, so links keep working when a page moves.
 ---
 
 Link to a page by naming its source file, and Reuben writes the page's real URL into the built site.
 Links then keep working when a page moves or its URL changes, and Reuben reports every link that doesn't resolve.
+To move a page's file, use [`reuben mv`](@/guide/moving.md), which rewrites every source link to it.
 
 ## Write a source link
 
@@ -168,4 +169,5 @@ A `markdown()` link is still resolved, and a missing file there is an error, but
 
 Reuben also checks the built HTML for links that point at nothing, with the `link-target` accessibility rule.
 That rule covers links you wrote as plain URLs, such as `/about/`.
+It also warns about a plain link to an address that [redirects](@/guide/redirects.md), or to the other form of a page's address, such as `/about` for `/about/`, which a source link never gives.
 Refer to [Checks](@/guide/checks.md).

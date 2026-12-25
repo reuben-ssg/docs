@@ -15,10 +15,11 @@ The [Site structure](@/site-structure.md) page lists the files and folders Reube
 
 `reuben.toml` sits in the site root.
 A site without one builds with the defaults in the table below.
-Reuben treats an unknown key as an error and names it, so a typo can't pass silently:
+Reuben treats an unknown key as an error and names it, so a typo can't pass silently.
+It reports every config error in one run: each unknown key, each mistyped value, each bad include and each missing environment.
 
 ```text
-error: reuben.toml: config: unknown field `titel`, expected one of `title`, `base_url`, `theme`, `params`, `collections`, `sitemap`, `css`, `markdown`, `assets`, `a11y`
+error: reuben.toml: config: unknown field `titel`, expected one of `title`, `base_url`, `theme`, `params`, `collections`, `sitemap`, `trailing_slash`, `css`, `markdown`, `assets`, `redirects`, `a11y`, `ignore`
 Found 1 error in 1 file
 ```
 
@@ -28,12 +29,15 @@ Found 1 error in 1 file
 | `base_url`    | text             | `"/"`        | The address the site is served from, available as `site.base_url`.   |
 | `theme`       | path             | none         | A folder of layouts, modules, includes, and static files.            |
 | `params`      | table            | empty        | Your own values, available to scripts as `site.params`.              |
-| `collections` | table of tables  | none         | Settings for the top-level folders of `content/`.                    |
+| `collections` | table of tables  | none         | Settings for the top-level folders of `content/`, and extra collections. |
 | `sitemap`     | true or false    | `false`      | Whether Reuben writes `sitemap.xml`.                                 |
+| `trailing_slash` | true or false | `true`      | Whether page addresses end in `/` or are served from `.html` files.  |
 | `css`         | table            | see below    | How Reuben processes CSS files.                                      |
 | `markdown`    | table            | see below    | Which optional Markdown features Reuben turns on.                    |
 | `assets`      | table            | see below    | Whether Reuben hashes static file names and writes cache headers.    |
+| `redirects`   | table            | see below    | How Reuben writes the redirects from pages' previous addresses.      |
 | `a11y`        | table            | see below    | Which check rules to switch off, and which script checks to switch on. |
+| `ignore`      | list of globs    | `["content/**/.*"]` | Site paths that no build, check or `serve` reads.             |
 | `include`     | list of globs    | none         | More TOML files to merge into the configuration.                     |
 
 ### title and base_url
@@ -91,15 +95,32 @@ sort = "weight"
 | `name`   | The name scripts use for the collection, as in `collections.docs`. It defaults to the folder name.     |
 | `layout` | The layout for every page in the collection that doesn't set its own `layout`.                         |
 | `sort`   | The page field that orders the collection. Put `-` before the name for descending order.               |
+| `folders` | The folders under `content/` that the collection spans. It defaults to the entry's own name.          |
+| `exclude` | Subfolders of those folders to leave out, with everything inside them.                                |
+| `where`  | A Rhai expression that a page must make `true` to be in the collection, such as `"page.featured == true"`. |
 
 Pages that tie on the `sort` field, and every page when `sort` isn't set, are ordered by their path.
 A page without the field comes after the pages that have it.
 
-If two collections end up with the same name, Reuben reports this error:
+An entry whose name isn't a top-level folder defines an extra collection, and it must set `folders`:
+
+```toml
+[collections.writing]
+folders = ["blog", "essays"]
+where = "page.featured == true"
+```
+
+An extra collection can't set `layout`, since a page's layout comes from its top-level folder's collection.
+A collection set up in `[collections]` always exists, with no pages when nothing matches.
+`where` sees only `page`, without `toc` and `collections`, and only Rhai's own functions.
+
+If two collections end up with the same name, Reuben reports an error naming both:
 
 ```text
-two collections are named "docs"; rename one under [collections.<folder>]
+error: reuben.toml: config: two collections are named "posts": `[collections.blog]` and `[collections.essays]`; give one another `name`
 ```
+
+[Collections](@/guide/collections.md#errors) lists the other errors.
 
 ### sitemap
 
@@ -126,6 +147,20 @@ Without git, or for a file git has no commit for, it is the file's modification 
 A page you edited but haven't committed keeps the date of its last commit, because Reuben reads only git's history and index, never your working files through git.
 In a shallow clone, such as many CI jobs make by default, every page gets the date of the one commit that was fetched.
 Fetch the full history if the dates matter.
+`reuben serve` tries `git` again after it fails, and it notices changes to `shallow`, `info/grafts` and `refs/replace` in the repository, so the dates follow a fetch of more history.
+
+### trailing_slash
+
+`trailing_slash` picks the form of every page address.
+With the default, `true`, `content/blog/hello.md` is served at `/blog/hello/` from `blog/hello/index.html`.
+With `false`, it is served at `/blog/hello` from `blog/hello.html`:
+
+```toml
+trailing_slash = false
+```
+
+The home page stays `/` and `404.md` stays `/404.html` either way.
+[Page addresses](@/guide/addresses.md) shows the other ways to set an address.
 
 ### markdown
 
@@ -231,6 +266,24 @@ error: reuben.toml: config: `_headers` would need 122 rules; Cloudflare allows 1
 
 To get under the limit, add `keep` globs for files that don't need a long cache.
 
+### redirects
+
+The `[redirects]` table picks how Reuben writes a redirect for each previous address that a page's `aliases` or a `prev_address` gives.
+Both keys are on by default, and an unknown key in the table is a config error.
+
+| Key     | Type          | Default | What it does                                                                 |
+| ------- | ------------- | ------- | ---------------------------------------------------------------------------- |
+| `rules` | true or false | `true`  | Writes a `<from> <to> 301` rule per redirect into `_redirects`, after the rules of your own `static/_redirects`. |
+| `pages` | true or false | `true`  | Writes a small HTML redirect page at each previous address.                  |
+
+```toml
+[redirects]
+pages = false
+```
+
+A `_redirects` built from a template can't take the rules, so it is an error while there are some; make it a plain static file or set `rules = false`.
+[Redirects](@/guide/redirects.md) shows both kinds of output.
+
 ### a11y
 
 Every build checks each page against 13 accessibility rules.
@@ -290,30 +343,168 @@ For the script rules, a folder or page setting covers only those pages' own bloc
 Findings print as warnings and never fail `reuben build`.
 `reuben check` fails on them only with `--fail-on-warning`.
 
+### ignore
+
+`ignore` lists globs of site paths, relative to the site root, that no build, check or `serve` reads:
+
+```toml
+ignore = ["content/**/.*", "content/drafts", "static/**/*.psd"]
+```
+
+A folder that a glob matches is skipped whole, and a trailing `/` or a leading `./` is allowed.
+`*` matches within one name, and `**` matches across folders.
+A glob that starts with `/` is an error:
+
+```text
+error: reuben.toml: config: ignore: `/content/drafts` starts with `/`; globs are relative to the site root
+```
+
+The default is `["content/**/.*"]`, which skips dot files and folders under `content/`.
+Setting `ignore` replaces the default, so keep `"content/**/.*"` in your list to go on skipping them.
+Dot files in `data/`, `layouts/`, `includes/` and `modules/` are read, so add a glob such as `"data/**/.*"` to skip them.
+
+An ignored file is as good as missing:
+
+- An ignored layout, include or module counts as missing, so the theme's is used.
+- A link to an ignored page is broken, as a link to a page that doesn't exist is.
+- A CSS `@import` or a `load_data()` of an ignored file is an error that says why:
+
+```text
+error: Runtime error: load_data("content/drafts/list.json"): `content/drafts/list.json` is ignored by `ignore` (`content/drafts`), so the build never reads it
+  --> content/index.md:6:4
+  |
+6 | {{ load_data("content/drafts/list.json") }}
+  |    ^
+```
+
+`reuben explain` of an ignored file says so and names the glob:
+
+```text
+error: .: `content/drafts/menu.md` is ignored by `ignore` (`content/drafts`), so the build never reads it
+```
+
+Whatever `ignore` says, a build skips `.DS_Store`, `Thumbs.db`, and the temp files that editors write while you work: `.#*`, `.goutputstream-*`, `*.kate-swp`, `*.swp`, `*.swx`, `*.tmp` and names ending in `~`.
+`load_data()` of an editor temp file is an error too, here for a `data/x.tmp`:
+
+```text
+error: Runtime error: load_data("data/x.tmp"): `data/x.tmp` is an editor temp file, so the build never reads it
+  --> content/index.md:4:4
+  |
+4 | {{ load_data("data/x.tmp") }}
+  |    ^
+```
+
 ### include
 
-`include` is a list of globs, relative to the site root.
-Reuben merges the files each glob matches into the configuration after `reuben.toml`, taking the globs in order and the matches of each glob in sorted path order:
+`include` at the top level of a config file is a list of globs, relative to the site root.
+Reuben merges the files each glob matches into the configuration after the file that names them, taking the globs in order and the matches of each glob in sorted path order:
 
 ```toml
 include = ["config/*.toml"]
 ```
 
 Tables merge key by key, and any other value replaces the one before it.
-`include` works only in `reuben.toml`.
-An included file that has its own `include` is an error with this message:
+An included file can have `include` globs of its own, whose matches merge right after it.
+A glob with a `..` part, or an absolute one, is an error, and so is a match that leads out of the site through a link:
 
 ```text
-`include` is only allowed in `reuben.toml`
+error: reuben.toml: config: the include glob `../shared/*.toml` has a `..`; globs are relative to the site root and stay inside it
 ```
+
+`include` at the top level must be a list, so a string there is an error that points to include tables:
+
+```text
+error: reuben.toml: config: `include` at the top level must be a list of globs: invalid type: string "config/params.toml", expected a sequence; to include a file as a value, use a table such as `menu = { include = "menu.toml" }`
+```
+
+### Include tables
+
+A table whose only key is `include`, anywhere below a config file's top level, is replaced by the TOML file it names.
+Use one to keep a long value, such as a menu, in a file of its own:
+
+```toml
+[params]
+menu = { include = "menu.toml" }
+```
+
+```toml
+# menu.toml
+soup = "Tomato"
+sandwich = "Reuben"
+```
+
+Scripts then read `site.params.menu.soup`.
+In a list, an include table becomes one item, the included file's table.
+A file whose only key is `items`, a list, supplies several items at that point instead:
+
+```toml
+[params]
+links = [
+  { include = "links/home.toml" },
+  { include = "links/more.toml" },
+]
+```
+
+```toml
+# links/more.toml
+items = [
+  { label = "Menu", url = "/menu/" },
+  { label = "Hours", url = "/hours/" },
+]
+```
+
+With `links/home.toml` holding one link, `site.params.links` holds three.
+Include tables work in `[params]`, `[collections]` and any other table.
+A table that holds `include` and another key is a plain value, so to keep a table whose only key is `include` as it is, add a second key or rename the key.
+
+An include table's path is relative to the file that holds the table, and it must stay inside the site.
+An included file can hold include tables and `include` globs of its own.
+The globs stay relative to the site root, and their matches merge into the included file.
+
+A cycle of includes is an error naming the whole chain, and an error in an included file, such as an unknown key, names that file.
+Reuben reports these together with every other config error.
+Take this `reuben.toml`, where `menu.toml` and the `a.toml` it includes include each other, `hours.toml` doesn't exist, and `config/params.toml` has a typo:
+
+```toml
+title = "Deli"
+sitemap = "yes"
+include = ["config/*.toml", "../shared/*.toml"]
+
+[params]
+menu = { include = "menu.toml" }
+hours = { include = "hours.toml" }
+```
+
+`reuben build --env production --env staging`, with neither environment file present, reports every problem at once:
+
+```text
+error: menu.toml: config: includes form a cycle: menu.toml -> a.toml -> menu.toml
+error: reuben.production.toml: config: there is no `reuben.production.toml` for `--env production`; create it, or check the name
+error: reuben.staging.toml: config: there is no `reuben.staging.toml` for `--env staging`; create it, or check the name
+error: reuben.toml: config: `params.hours`: the included `hours.toml` doesn't exist
+error: reuben.toml: config: `sitemap`: invalid type: string "yes", expected a boolean
+error: reuben.toml: config: the include glob `../shared/*.toml` has a `..`; globs are relative to the site root and stay inside it
+error: config/params.toml: config: unknown field `titel`, expected one of `title`, `base_url`, `theme`, `params`, `collections`, `sitemap`, `trailing_slash`, `css`, `markdown`, `assets`, `redirects`, `a11y`, `ignore`
+Found 7 errors in 5 files
+```
+
+[`reuben explain`](@/guide/explain.md) shows each key an included file set at its line in that file.
+For the `menu` example above, with `config/params.toml` setting a `tagline`, it shows these rows:
+
+```text
+site.params.menu.sandwich  "Reuben"                                                                menu.toml:2
+site.params.menu.soup      "Tomato"                                                                menu.toml:1
+site.params.tagline        "Stacked high"                                                          config/params.toml:2
+```
+
+`reuben serve` rebuilds when any config file it read changes, and when an include target that doesn't exist yet appears, even while the config is broken.
 
 ### Environment overlays
 
 Pass `--env <name>` to merge `reuben.<name>.toml` over the configuration.
-`--env` takes one name.
-The merge order is `reuben.toml`, then the files that `include` matches, in glob order with each glob's matches sorted by path, then `reuben.<name>.toml`.
-The overlay merges last, so the result is the same on every run.
-A missing overlay file is not an error.
+Give `--env` more than once to merge several, in the order given.
+The merge order is `reuben.toml` and the files it includes, then each environment file with the files it includes, in `--env` order.
+The environments merge last, so the result is the same on every run.
 
 For example, to set the real address only for production builds, put this in `reuben.production.toml`:
 
@@ -328,7 +519,14 @@ Installed with npm? [Run these with `npx` in front](@/quickstart.md#install-reub
 reuben build --env production
 ```
 
-An overlay can't use `include`.
+With a `reuben.preview.toml` that sets another `base_url`, `reuben build --env production --env preview` takes the preview one, because it merges last.
+
+An environment file can use `include` globs and include tables, as `reuben.toml` can.
+An `--env` that names a file that doesn't exist is an error, as the run above shows, and so is a name that is empty, starts with `.`, or holds `/` or `\`:
+
+```text
+error: .: config: `--env .x`: `.x` isn't an environment name: it names `reuben.<name>.toml`, so it can't be empty, start with `.` or hold `/` or `\`
+```
 
 ## Front matter
 
@@ -370,6 +568,10 @@ In YAML front matter, only `true` and `false` count as booleans, so `on` and `of
 | `weight`      | integer       | A number for ordering pages. Set a collection's `sort` to `weight` to use it.                   |
 | `a11y`        | table         | `disable`, a list of [check](@/guide/checks.md) rule ids to switch off for this page.           |
 | `modules`     | list          | More [modules](@/guide/modules.md) for this page to call, added to the ones its folders bind.   |
+| `slug`        | text          | Replaces the last segment of the page's address. It works only in front matter.                 |
+| `address`     | text          | The page's [address](@/guide/addresses.md), such as `/about-us/`, or a pattern such as `/:year/:slug/`. |
+| `aliases`     | list          | Previous addresses that [redirect](@/guide/redirects.md) to the page, such as `["/2019/hello.html"]`. It works only in front matter. |
+| `prev_address`| text          | A pattern for the address the page had before, which redirects to it.                          |
 
 A missing title is an error:
 
@@ -379,6 +581,8 @@ error: content/index.md: front matter: `title` is required
 
 A field that isn't in the table is yours.
 Reuben passes it to scripts untouched, so `tags` in the example above becomes `page.tags`.
+`slug`, `address`, `aliases` and `prev_address` set the page's address and its redirects, so a field of your own with one of those names needs another name.
+Scripts read `page.slug`, but not `page.address`, `page.aliases` or `page.prev_address`.
 
 Reuben also sets some names itself, and they win over front matter of the same name:
 
@@ -386,8 +590,9 @@ Reuben also sets some names itself, and they win over front matter of the same n
 | ----------------- | --------------------------------------------------------------------- |
 | `page.url`        | The page's URL, such as `/guide/intro/`.                              |
 | `page.path`       | The source path under `content/`, such as `guide/intro.md`.           |
-| `page.slug`       | The last part of the URL, such as `intro`.                            |
-| `page.collection` | The name of the page's collection, or an empty string for none.       |
+| `page.slug`       | The page's slug, such as `intro`: its `slug` field, or else its file name without a date prefix. |
+| `page.collection` | The name of the collection of the page's top-level folder, or an empty string for none. |
+| `page.collections` | The names of every collection the page is in, sorted.               |
 | `page.toc`        | The page's headings, as a list.                                       |
 
 To format a date, call the `format_date` helper in a Rhai block, as in `{{ format_date(page.date, "%B %Y") }}`.
@@ -441,7 +646,14 @@ The `_dir.toml` in `content/` applies first, then the one in each folder on the 
 Tables merge key by key, and any other value replaces the one before it.
 A `title` can come from a `_dir.toml`, so pages in that folder don't need their own.
 
-`modules` is the exception: each `_dir.toml` adds its list to the ones above it, and a nearer folder wins when two bind the same name.
+`address` and `prev_address` in a `_dir.toml` are patterns for every Markdown page below it, as [Page addresses](@/guide/addresses.md#give-a-folder-an-address-pattern) and [Redirects](@/guide/redirects.md#redirect-a-folder-with-prev_address) describe.
+`slug` and `aliases` each name one page, so setting either in a `_dir.toml` is an error.
+
+`modules` and `scripts` are the exceptions.
+`scripts` names [folder scripts](@/guide/folder-scripts.md), and each `_dir.toml` adds its list to the ones above it, so the outermost folder's scripts run first.
+It must be a list of `.rhai` paths, relative to the `_dir.toml`, and it can't be set in front matter.
+
+For `modules`, each `_dir.toml` adds its list to the ones above it, and a nearer folder wins when two bind the same name.
 
 ```toml
 # content/shop/_dir.toml

@@ -1,6 +1,6 @@
 ---
 title: Layouts
-weight: 7
+weight: 8
 description: Wrap pages in HTML, choose a layout per page or folder, and publish non-Markdown pages.
 ---
 

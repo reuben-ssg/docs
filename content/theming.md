@@ -92,7 +92,7 @@ A layout can read these names:
 | Name          | What it holds                                                                      |
 | ------------- | ---------------------------------------------------------------------------------- |
 | `content`     | The page's body, already built into HTML.                                          |
-| `page`        | The page's front matter, plus `url`, `path`, `slug`, `collection`, and `toc`.       |
+| `page`        | The page's front matter, plus `url`, `path`, `slug`, `collection`, `collections`, and `toc`. |
 | `site`        | The site's `title`, `base_url`, and `params`.                                       |
 | `data`        | The files in `data/`.                                                              |
 | `collections` | Every collection, by name.                                                         |

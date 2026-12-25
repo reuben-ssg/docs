@@ -1,6 +1,6 @@
 ---
 title: Data
-weight: 5
+weight: 6
 description: Load JSON, TOML, YAML, and Rhai files from data/ into every page and layout.
 ---
 
@@ -22,7 +22,9 @@ A file in a folder nests under the folder's name:
 | `data/team/members.toml`  | `data.team.members`     |
 | `data/stats.rhai`         | `data.stats`            |
 
-Reuben skips files and folders whose names start with a dot, and junk files such as `Thumbs.db`.
+Reuben reads files and folders whose names start with a dot, so `data/.env.toml` becomes `data[".env"]`.
+To skip them, add a glob such as `"data/**/.*"` to [`ignore`](@/configuration.md#ignore).
+Reuben skips junk files such as `Thumbs.db` and editors' temp files.
 
 ## Plain data files
 

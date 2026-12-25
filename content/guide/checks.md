@@ -1,6 +1,6 @@
 ---
 title: Checks
-weight: 9
+weight: 14
 description: The accessibility and script rules Reuben checks, where each one runs, and how to switch each one off or on.
 ---
 
@@ -37,7 +37,7 @@ You use the id in a finding and when you switch the rule off or on.
 | `link-target`       | Internal links and file references point at a page or file that is built. |
 | `region-name`       | Focusable regions, such as code blocks and tables, have a name.    |
 | `missing-field`     | A script reads a field that no page or data file has.              |
-| `shadowed-function` | A script function replaces a Reuben helper or a Rhai built-in.     |
+| `shadowed-function` | A script function replaces a Reuben helper, a Rhai built-in, or a function an earlier folder script defines. |
 
 The first five rules read the page's headings, links, images, and tables.
 The next eight read the built HTML, including your layout, so a layout is where you fix `html-lang`, `page-title`, `single-h1`, and `main-landmark`.
@@ -54,6 +54,7 @@ Some rules have details you can rely on:
 - `link-target` checks references that point into your site, and it skips external links, `mailto:` links, and links that are only a `#fragment`.
   It checks `<a href>`, `<link href>`, and `src` and `srcset` on `img`, `source`, `script`, `video`, and `audio`.
   The extra references are checked for every site, whether or not it uses [`[assets]`](@/configuration.md#assets).
+  It also warns about a link to an address that [redirects](@/guide/redirects.md#link-to-the-page-not-the-redirect) to a page, and about a link to the other form of a page's address, such as `/about` for a page served at `/about/`, so the site's own links skip the redirect.
 - `region-name` flags an element with `role="region"` and a `tabindex` of 0 or more that has no `aria-label`, `aria-labelledby`, or `title`.
   The markup Reuben writes for code blocks and tables always has a name, so it fires only on HTML from your own layouts, includes, or Markdown.
   It runs only when at least one of the rules from `html-lang` to `link-target` is on, because those rules decide whether Reuben reads each page's finished HTML a second time.
@@ -235,8 +236,10 @@ warning[shadowed-function]: `fn len(s)` replaces Rhai's built-in `len/1`, so ins
 Found 2 warnings in 1 file
 ```
 
-A sidecar function named after one of Reuben's helpers gets its own message, because the page's blocks and layout call the helper, not the sidecar's function.
+A sidecar function with the name and number of parameters of one of Reuben's helpers gets its own message, because the page's blocks and layout call the helper, not the sidecar's function.
 To keep both, give the function another name, or another number of parameters.
+
+A function in a [folder script](@/guide/folder-scripts.md) that replaces one an earlier folder script defines gets a warning too, at the later definition.
 
 ### Where the script checks run
 
@@ -271,7 +274,7 @@ reuben check --fail-on-warning
 ```
 
 Add `--drafts` to check draft pages too.
-Add `--env <name>` to check with `reuben.<name>.toml` merged in.
+Add `--env <name>` to check with `reuben.<name>.toml` merged in, and repeat it to merge several.
 A site with nothing to report prints `No problems found in 1 page`.
 
 ## Fix a broken file reference

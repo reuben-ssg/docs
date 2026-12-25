@@ -67,7 +67,7 @@ Reuben collects every independent error and reports them together, so you see al
 | `--root <ROOT>` | The site root, which contains `content/` and optionally `static/`. Default `.`. |
 | `--out <OUT>`   | The output folder. It defaults to `<root>/dist`.                              |
 | `--drafts`      | Includes pages marked as drafts.                                              |
-| `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists.                  |
+| `--env <NAME>`  | Merges `reuben.<name>.toml` over `reuben.toml`. Repeat it to merge several, in order. |
 | `--jobs <N>`    | Reads, renders, and writes with this many threads.                            |
 | `--cached`      | Builds from `.reuben-cache/` and updates it, rendering only what changed.     |
 | `--clean`       | Deletes `.reuben-cache/` and the output folder before building.               |
@@ -120,7 +120,7 @@ The only thing it writes is the [`.reuben-cache/` folder](#the-reuben-cache-fold
 | `--root <ROOT>` | The site root. Default `.`.                                                     |
 | `--port <PORT>` | The port to listen on, on 127.0.0.1 only. `0` picks a free one. Default `1111`. |
 | `--drafts`      | Includes pages marked as drafts.                                                |
-| `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists.                    |
+| `--env <NAME>`  | Merges `reuben.<name>.toml` over `reuben.toml`. Repeat it to merge several, in order. |
 | `--jobs <N>`    | Reads and renders with this many threads.                                       |
 | `--no-reload`   | Rebuilds on change, but adds no reload script and opens no event stream.        |
 | `--clean`       | Deletes `.reuben-cache/` before starting.                                       |
@@ -138,7 +138,9 @@ If the first build fails, the server doesn't start and Reuben exits with status 
 
 ### Rebuilds
 
-`reuben serve` watches `content/`, `includes/`, `modules/`, `layouts/`, `data/`, and `static/`, the theme folder, `reuben.toml`, every `reuben.<name>.toml`, and the files that `include` pulls in.
+`reuben serve` watches `content/`, `includes/`, `modules/`, `layouts/`, `data/`, and `static/`, the theme folder, `reuben.toml`, every `reuben.<name>.toml`, and every config file that an [include](@/configuration.md#include) pulls in.
+It also rebuilds when an include target that doesn't exist yet appears, even while the config is broken.
+Editors' temp files, such as `.swp` files, don't trigger a rebuild.
 It rebuilds once 40 ms pass with no new file event, so the several events of one editor save make one rebuild.
 A steady stream of events delays a rebuild by at most a second.
 
@@ -162,20 +164,21 @@ If a rebuild fails, Reuben prints the errors in full and keeps serving the last 
 ### Warnings
 
 The first build prints every warning, followed by a count, as `reuben build` does.
-After that, a rebuild prints only the warnings that are new since the last successful rebuild, then a line with the total and what changed.
-Here, on a site whose `a11y.enable` lists `missing-field`, a rebuild added one warning and fixed two:
+After that, a rebuild prints only the warnings that are new since the last successful rebuild, then a line with the total, the files it is in, and what changed.
+Here, on a site whose `a11y.enable` lists `missing-field`, an edit to `content/index.md` added one warning and fixed two:
 
 ```text
 warning[missing-field]: no page has a field named `heor`; did you mean `hero`?
-  --> content/about.md:6:9
+  --> content/index.md:5:9
   |
-6 | {{ page.heor }}
+5 | {{ page.heor }}
   |         ^
-3 warnings (1 new, 2 fixed)
-Rebuilt 1 of 4 pages in 2 ms
+3 warnings in 2 files (1 new, 2 fixed)
+Rebuilt 2 of 2 pages in 3 ms
 ```
 
-When the warnings didn't change, the line gives only the total, as in `3 warnings`.
+When the warnings didn't change, the line gives only the total and the files, as in `3 warnings in 2 files`.
+Plain warnings, such as a skipped `sitemap.xml`, count in the total but not in the files.
 When the last warning is fixed, the line reads `0 warnings (1 fixed)`, and when there are no warnings and nothing was fixed, Reuben prints no line.
 A warning whose line moved counts as one fixed and one new.
 A rebuild that fails prints its errors in full, and only the warnings that are new since the last successful rebuild.
@@ -191,7 +194,15 @@ A rebuild that changes no output reloads nothing.
 
 With `--no-reload`, Reuben still rebuilds on every change, but it adds no reload script and opens no event stream, so you reload the page yourself.
 
-The path `__reuben/` is reserved for the server, so no page or file may build to it.
+The path `__reuben/` is reserved for the server, so no page, static file or redirect may build to it, in any case, such as `__Reuben/`, or with trailing dots, such as `__reuben./`, since macOS and Windows read those as the same folder.
+
+### Addresses
+
+`reuben serve` serves each page at the address the build gives it.
+Under `trailing_slash = false`, it serves `hello.html` at `/hello`, and redirects `/hello/` to it.
+With the default, it serves `hello/index.html` at `/hello/`, and redirects `/hello` to it, as it does `/docs` to `/docs/` for a static `docs/index.html`.
+Live reload follows a page at either address.
+[Page addresses](@/guide/addresses.md) describes `trailing_slash`.
 
 ## The .reuben-cache folder
 
@@ -242,7 +253,7 @@ It prints every error and every warning, and then a summary line.
 | ------------------- | ------------------------------------------------------------ |
 | `--root <ROOT>`     | The site root. Default `.`.                                  |
 | `--drafts`          | Includes pages marked as drafts.                             |
-| `--env <ENV>`       | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
+| `--env <NAME>`      | Merges `reuben.<name>.toml` over `reuben.toml`. Repeat it to merge several, in order. |
 | `--jobs <N>`        | Reads and renders with this many threads.                    |
 | `--fail-on-warning` | Fails when there are warnings, not only errors.              |
 
@@ -272,7 +283,7 @@ reuben explain [OPTIONS] <PAGE>
 | --------------- | ------------------------------------------------------------ |
 | `<PAGE>`        | The page to explain.                                         |
 | `--root <ROOT>` | The site root. Default `.`.                                  |
-| `--env <ENV>`   | Merges `reuben.<name>.toml` over `reuben.toml` if it exists. |
+| `--env <NAME>`  | Merges `reuben.<name>.toml` over `reuben.toml`. Repeat it to merge several, in order. |
 
 The list covers the page's front matter and computed names, `site`, `data`, `collections`, the variables and functions a sidecar script defines (a `.rhai` file next to the page, with the same name, that runs before the page's blocks), the functions of the modules the page binds, and the built-in helpers.
 A sidecar's `private` functions are listed too, marked `(private)`, because only the sidecar's own functions can call them.
@@ -305,6 +316,7 @@ page.url             "/guide/intro/"                                            
 page.path            "guide/intro.md"                                                        computed
 page.slug            "intro"                                                                 computed
 page.collection      "docs"                                                                  computed
+page.collections     ["docs"]                                                                computed
 page.toc             [#{"id": "intro", "level": 1, "text": "Intro"}]                         computed
 site.title           "Deli"                                                                  reuben.toml:1
 site.base_url        "https://example.com/"                                                  reuben.toml:2
@@ -319,6 +331,39 @@ If no page matches, Reuben reports an error that ends with the forms it accepts:
 ```text
 no page matches `nope.md`: give a path like content/blog/x.md, a path under content/ like blog/x.md, or a URL like /blog/x/
 ```
+
+## reuben mv
+
+```sh
+reuben mv [OPTIONS] <FROM> <TO>
+```
+
+`reuben mv` moves a page, a folder under `content/`, or a file or folder under `static/`, and rewrites every link to what moved.
+`reuben move` is the same command.
+A moved page whose address changes gets its previous address added to its `aliases`, so the previous address redirects to it.
+
+| Option          | What it does                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `<FROM>`        | What to move, under `content/` or `static/`.                                                       |
+| `<TO>`          | Where it goes: a new path, or an existing folder to move it into.                                   |
+| `--root <ROOT>` | The site root. Default `.`.                                                                        |
+| `--dry-run`     | Prints what would change, and changes nothing.                                                      |
+
+Each path is relative to the site root, or absolute inside the site.
+When you run it from a folder inside the site and name the site root with `--root`, a path can also be relative to the current folder.
+`reuben mv` prints each rename, each rewritten link, each added alias and each note:
+
+```text
+moved content/notes/hello.md -> content/blog/hello.md
+content/index.md:4: @/notes/hello.md -> @/blog/hello.md
+content/index.md:4: notes/hello.md -> blog/hello.md
+alias /notes/hello/ added to content/blog/hello.md
+note: layouts/default.html:5: mentions `/notes/hello/`, which moves to `/blog/hello/`
+```
+
+With `--dry-run`, it ends with `dry run: nothing was changed`.
+If the move would break the site, it prints every problem, ends with a count such as `2 errors; nothing was moved`, changes nothing, and exits with status 1.
+[Move pages and files](@/guide/moving.md) describes what it rewrites and what stops a move.
 
 ## reuben css highlight
 
