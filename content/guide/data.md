@@ -10,7 +10,7 @@ Use data for facts that don't belong in a page, such as a menu, a team list, or 
 ## Add data files
 
 Put files in `data/`.
-Reuben reads files that end in `.json`, `.toml`, `.yaml`, `.yml`, and `.rhai`, and it skips every other file.
+Reuben reads files that end in `.json`, `.toml`, `.yaml`, `.yml`, and `.rhai`, in any case, such as `menu.JSON`, and it skips every other file.
 
 The file's path becomes its place in `data`.
 A file directly in `data/` becomes a key named after the file, without its extension.
@@ -115,7 +115,7 @@ The `#` tells Rhai it is a map and not a block of statements, so a bare `{ … }
 ## Read a file on demand
 
 The `load_data(path)` helper reads one data file from a script or a block.
-The path is relative to the site root, and the file must end in `.json`, `.toml`, `.yaml`, or `.yml`:
+The path is relative to the site root, and the file must end in `.json`, `.toml`, `.yaml`, or `.yml`, in any case:
 
 ```rhai
 let jobs = load_data("data/jobs.json");
