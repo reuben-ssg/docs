@@ -295,7 +295,7 @@ dry run: nothing was changed
 With the default pagination address, the alias `/blog/` also redirects `/blog/page/2/` and `/blog/page/3/` to the pages there, so every page keeps its previous address.
 
 A file with a `paginate.address` of its own gets page 1's previous address in its `aliases`, and a note names each page 2 onwards whose address changes with no redirect, since the build gives such pages none.
-Here `paginate.address` is `/:path/p/:number/`, and `content/index.md` links to `/blog/p/2/`:
+Here `content/blog` moves to `content/x`, its `paginate.address` is `/:path/p/:number/`, and `content/index.md` links to `/blog/p/2/`:
 
 ```text
 note: content/x/index.md:1: has its own `paginate.address`, so only page 1 gets a redirect; pages 2 onwards move with none: `/blog/p/2/` to `/x/p/2/`, `/blog/p/3/` to `/x/p/3/`

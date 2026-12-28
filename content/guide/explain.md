@@ -235,7 +235,8 @@ content/print/post.md makes 2 pages (1 more with --drafts) from collections.blog
   rye    /print/rye/  (draft)
 ```
 
-When some items make no page, such as items with no title, the first line says how many items the list has, and the errors on those items follow the list of names:
+When some items make no page, such as items with no title, the first line says how many items the list has, and the errors on those items follow the list of names.
+Here `data.team` has three items, and only one of them has a `name`:
 
 ```text
 content/team/member.md makes 1 page from 3 items in data.team:

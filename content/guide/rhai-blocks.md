@@ -190,6 +190,7 @@ tags.sort();
 ```
 
 The copy is yours to change, and `data` and `page` stay as they were for every other block and page.
+A script's own constants are read-only in the same way: `const X = #{ a: 1 }; X.b = 2` is an error that says to copy it first, and so is `X.sort()`.
 An error for a value that Rhai names no constant for, such as `this` in a function called on part of `data`, says the value is read-only and to copy it first.
 
 ### Upgrading from 0.7
@@ -211,6 +212,7 @@ A closure can read a value inside a method call on that same value:
 ```
 
 Before 0.8, such a call failed with "Data race detected".
+The same holds in a collection's `where`, and for an include rendered from a closure, as in `data.tags.map(|t| include("tag.md", #{ t: t }))`.
 A closure made in one block, script or layout and passed to a method in a later one works too.
 
 One case still fails: a closure that reads a local variable the method call is made on.
