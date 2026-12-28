@@ -68,6 +68,7 @@ Reuben builds this HTML:
 ```
 
 An array reads like a list in any language: `[0]` is the first item, and `.len()` counts the items.
+To build a page for each item of a list, use [`generate`](@/guide/generate.md), and to split a long list across numbered pages, use [`paginate`](@/guide/paginate.md).
 
 The value `no` printed as the text `no`, because in YAML only `true` and `false` count as booleans.
 Write `vegetarian: false` when you want a boolean.
@@ -82,6 +83,8 @@ A data script sees two names:
 
 - `data`, which holds the plain data files, but not other data scripts.
 - `site`, which holds the site's `title`, `base_url`, and `params`.
+
+Both are read-only, so a script that changes part of one copies it first, as in `let team = data.team; team.extra = 1;`, which [Rhai blocks](@/guide/rhai-blocks.md#read-only-names) explains.
 
 This script, `data/stats.rhai`, returns a map:
 

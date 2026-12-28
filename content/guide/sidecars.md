@@ -70,7 +70,8 @@ The page outputs that HTML as it is.
 
 A sidecar sees the same names as a page's blocks:
 
-- `page`, `site`, `data`, and `collections`, which are fixed for the script, so it can read them but not change them.
+- `page`, `site`, `data`, and `collections`, which are fixed for the script, so it can read them but not change them, as [Rhai blocks](@/guide/rhai-blocks.md#read-only-names) explains.
+- `item` and `item_key` on a [generated page](@/guide/generate.md), and `pager` on a [paginated page](@/guide/paginate.md), which are fixed too.
 - The functions of the [modules](@/guide/modules.md) the page binds, and the built-in helpers listed in [Rhai blocks](@/guide/rhai-blocks.md#what-a-block-can-use).
 
 A sidecar has no output of its own.

@@ -1,6 +1,6 @@
 ---
 title: Checks
-weight: 14
+weight: 16
 description: The accessibility and script rules Reuben checks, where each one runs, and how to switch each one off or on.
 ---
 
@@ -157,6 +157,23 @@ The second group points at your source, with the line and column.
 
 The count at the end takes in every kind of warning, so a plain `warning:` line, such as a skipped `sitemap.xml`, counts as one too.
 
+The checks run on each page that a [`generate`](@/guide/generate.md) file makes and on each numbered page of a [paginated](@/guide/paginate.md) file.
+A finding on one of them names its item, as in `(item "alice")`, or its page, as in `(page 2)`, so a problem that every such page has is reported once for each.
+Here `content/team/member.md` makes a page for Alice and one for Bob, and shows an image without alt text:
+
+```text
+warning[img-alt]: image has no alt text
+   --> content/team/member.md:10:1 (item "alice")
+   |
+10 | <img src="/{{ item_key }}.png">
+   | ^
+warning[img-alt]: image has no alt text
+   --> content/team/member.md:10:1 (item "bob")
+   |
+10 | <img src="/{{ item_key }}.png">
+   | ^
+```
+
 ## Script checks
 
 The script checks read every block, sidecar, layout, include, and module of the site, and warn about code that runs without an error but likely doesn't do what you meant.
@@ -191,6 +208,7 @@ Found 1 warning in 1 file
 The rule knows every front matter key of every page, drafts included, every field Reuben computes, every field a script assigns, and every key of every data file.
 A field counts as known when any page has it, so `page.hero` doesn't warn on a page without a `hero`.
 It warns at the read, once, however many pages run that code, so a typo in a layout is one warning, not one per page.
+It never warns about a field read through `item` on a [generated page](@/guide/generate.md) or through `pager` on a [paginated page](@/guide/paginate.md), whose fields come from the list rather than from a page.
 
 A read that the script guards doesn't warn.
 These reads are all guarded:

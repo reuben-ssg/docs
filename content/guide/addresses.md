@@ -112,6 +112,8 @@ categories: [Food, Sour Things]
 Slugifying lower-cases the text, drops accents, and turns the letters that have none into plain ones, such as `ß` into `ss`, `ø` into `o` and `æ` into `ae`.
 Then each run of other characters becomes one `-`, and a `-` at either end is dropped.
 
+One more token, `:number`, gives a page's number, and works only in [`paginate.address`](@/guide/paginate.md#addresses); anywhere else it is an error.
+
 A token that gives nothing, such as `:categories` on a page without categories, leaves no empty segment, because Reuben joins the slashes on either side of it.
 A date token on a page without a `date` is an error, and so is `:title` on a title that slugifies to nothing.
 

@@ -133,6 +133,9 @@ collections.writing   3 pages                                                   
 
 Reuben sets `page.collections` itself, so a front matter field named `collections` is replaced by it.
 
+A file with a [`generate`](@/guide/generate.md) table isn't in its folder's collection, and the pages it makes join no collection.
+A [paginated](@/guide/paginate.md) page is in its collections as page 1, and its pages 2 onwards are in none.
+
 ## Read a collection
 
 Take this site, which has four pages in `content/posts/` and the `post` layout:

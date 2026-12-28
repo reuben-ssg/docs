@@ -7,6 +7,7 @@ description: Keep a page's previous addresses working with aliases and prev_addr
 When a page's [address](@/guide/addresses.md) changes, links to the previous address from other sites and bookmarks stop working.
 A redirect sends a visitor from the previous address to the page.
 Reuben writes a redirect for each previous address a page lists in `aliases`, and for each one a folder's `prev_address` pattern gives.
+Generated and paginated pages get theirs as [the section below](#redirect-generated-and-paginated-pages) explains.
 
 ## Redirect with aliases
 
@@ -76,6 +77,32 @@ warning: content/blog/undated.md gets no redirect from `prev_address` `/:year/:s
 
 Like `address`, `prev_address` applies to Markdown pages, and an `index.md` takes it only from its own front matter.
 Templates and `404.md` can't set it.
+
+## Redirect generated and paginated pages
+
+A [`generate` file](@/guide/generate.md#keep-previous-addresses) can't set `aliases` or `prev_address`, since it has no page of its own.
+Its `generate.prev_address` takes a pattern, or a list of them, and each pattern gives every page it makes a redirect from the address the pattern gives that page:
+
+```yaml
+generate:
+  from: data.team
+  address: /team/:slug/
+  prev_address: [/crew/:slug/, /staff/:slug.html]
+```
+
+```text
+/crew/alice/ /team/alice/ 301
+/crew/bob/ /team/bob/ 301
+/staff/alice.html /team/alice/ 301
+/staff/bob.html /team/bob/ 301
+```
+
+A [paginated file](@/guide/paginate.md#redirects)'s `aliases` and `prev_address` redirect to page 1.
+With the default pagination address, each of them also redirects its own numbered addresses, such as `/posts/page/2/` for an alias `/posts/`, to the pages there.
+Each numbered redirect follows the form of its alias, and an alias that ends in `.html` redirects page 1 alone.
+With a `paginate.address` of its own, only page 1 gets redirects, and the build warns about it.
+
+Warnings and errors about these redirects name the page by its file and its item or number, as in `content/team/member.md (item "alice")` and `content/blog/index.md (page 2)`.
 
 ## What gets a redirect
 

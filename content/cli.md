@@ -150,6 +150,7 @@ Every other page keeps its output and its warnings from the last rebuild, so the
 - Editing a page's body renders that page alone.
 - Editing a page's title renders the pages whose scripts can read titles.
 - Editing an include, a layout, or a module renders the pages that use it.
+- Editing one item of a data list or one member of a collection renders the [generated page](@/guide/generate.md#checks-the-sitemap-and-serve) built from it, and the [numbered page](@/guide/paginate.md#links-checks-the-sitemap-and-serve) that lists it.
 
 After each rebuild, Reuben prints how many pages it rendered out of how many the site has:
 
@@ -287,7 +288,8 @@ reuben explain [OPTIONS] <PAGE>
 
 The list covers the page's front matter and computed names, `site`, `data`, `collections`, the variables and functions a sidecar script defines (a `.rhai` file next to the page, with the same name, that runs before the page's blocks), the functions of the modules the page binds, and the built-in helpers.
 A sidecar's `private` functions are listed too, marked `(private)`, because only the sidecar's own functions can call them.
-It also finds draft pages.
+It also finds draft pages, and explains each as `reuben build --drafts` writes it.
+For a file that makes pages with `generate` or `paginate`, it first lists each page the file makes with its address, as [Explain a page](@/guide/explain.md#explain-generated-and-paginated-pages) shows.
 Here is the output for the `guide/intro.md` page described above, in a site whose `reuben.toml` is:
 
 ```toml
@@ -341,6 +343,7 @@ reuben mv [OPTIONS] <FROM> <TO>
 `reuben mv` moves a page, a folder under `content/`, or a file or folder under `static/`, and rewrites every link to what moved.
 `reuben move` is the same command.
 A moved page whose address changes gets its previous address added to its `aliases`, so the previous address redirects to it.
+A moved `generate` file whose pages' addresses change gets the previous form of its pattern added to `generate.prev_address`, as [Move pages and files](@/guide/moving.md#move-generate-and-paginate-files) explains.
 
 | Option          | What it does                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------------- |

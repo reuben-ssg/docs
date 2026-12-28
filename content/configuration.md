@@ -131,6 +131,7 @@ sitemap = true
 ```
 
 The file lists every HTML page except `404.html`.
+That includes each page a [`generate`](@/guide/generate.md) file makes and each numbered page of a [paginated](@/guide/paginate.md) file, with the `<lastmod>` date of its file.
 It needs an absolute `base_url`, one that starts with `http://` or `https://`.
 Otherwise, Reuben skips the file and prints a warning:
 
@@ -572,6 +573,8 @@ In YAML front matter, only `true` and `false` count as booleans, so `on` and `of
 | `address`     | text          | The page's [address](@/guide/addresses.md), such as `/about-us/`, or a pattern such as `/:year/:slug/`. |
 | `aliases`     | list          | Previous addresses that [redirect](@/guide/redirects.md) to the page, such as `["/2019/hello.html"]`. It works only in front matter. |
 | `prev_address`| text          | A pattern for the address the page had before, which redirects to it.                          |
+| `generate`    | table         | Makes the file a pattern for one page per item of a list, as [Generate pages](@/guide/generate.md) explains. |
+| `paginate`    | table         | Splits the page's list across numbered pages, as [Paginate a list](@/guide/paginate.md) explains. |
 
 A missing title is an error:
 
@@ -583,6 +586,7 @@ A field that isn't in the table is yours.
 Reuben passes it to scripts untouched, so `tags` in the example above becomes `page.tags`.
 `slug`, `address`, `aliases` and `prev_address` set the page's address and its redirects, so a field of your own with one of those names needs another name.
 Scripts read `page.slug`, but not `page.address`, `page.aliases` or `page.prev_address`.
+`generate` and `paginate` must be tables, and scripts can't read them as `page.generate` or `page.paginate`, so a field of your own with either name, such as `generate: true`, is an error; rename it.
 
 Reuben also sets some names itself, and they win over front matter of the same name:
 
@@ -649,6 +653,7 @@ A `title` can come from a `_dir.toml`, so pages in that folder don't need their 
 
 `address` and `prev_address` in a `_dir.toml` are patterns for every Markdown page below it, as [Page addresses](@/guide/addresses.md#give-a-folder-an-address-pattern) and [Redirects](@/guide/redirects.md#redirect-a-folder-with-prev_address) describe.
 `slug` and `aliases` each name one page, so setting either in a `_dir.toml` is an error.
+So are `generate` and `paginate`, which only a page's own front matter can set.
 
 `modules` and `scripts` are the exceptions.
 `scripts` names [folder scripts](@/guide/folder-scripts.md), and each `_dir.toml` adds its list to the ones above it, so the outermost folder's scripts run first.
