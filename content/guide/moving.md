@@ -1,6 +1,6 @@
 ---
 title: Move pages and files
-weight: 13
+weight: 15
 description: Move a page, a folder or a static file with reuben mv, which rewrites every link to it and keeps its previous address working.
 ---
 
@@ -267,6 +267,122 @@ A page can't move beside a folder script of its own name, which would become its
 ```text
 error: `content/blog/blog-helpers.md` would make the folder script `content/blog/blog-helpers.rhai` its sidecar; give the page another name
 ```
+
+## Move generate and paginate files
+
+### Paginated files
+
+A [paginated file](@/guide/paginate.md), or a folder that holds one, moves with its numbered pages, which follow page 1 to its new address.
+In this site, `content/blog/index.md` splits the five posts in `content/blog/` across three pages, `[collections.blog]` sets `name = "blog"`, and `content/index.md` links to `/blog/page/2/`:
+
+```sh
+reuben mv --dry-run content/blog content/posts
+```
+
+```text
+moved content/blog -> content/posts
+reuben.toml:3: blog -> posts
+alias /blog/ added to content/posts/index.md
+alias /blog/post-1/ added to content/posts/post-1.md
+alias /blog/post-2/ added to content/posts/post-2.md
+alias /blog/post-3/ added to content/posts/post-3.md
+alias /blog/post-4/ added to content/posts/post-4.md
+alias /blog/post-5/ added to content/posts/post-5.md
+note: content/index.md:4: mentions `/blog/page/2/`, which moves to `/posts/page/2/`
+dry run: nothing was changed
+```
+
+With the default pagination address, the alias `/blog/` also redirects `/blog/page/2/` and `/blog/page/3/` to the pages there, so every page keeps its previous address.
+
+A file with a `paginate.address` of its own gets page 1's previous address in its `aliases`, and a note names each page 2 onwards whose address changes with no redirect, since the build gives such pages none.
+Here `paginate.address` is `/:path/p/:number/`, and `content/index.md` links to `/blog/p/2/`:
+
+```text
+note: content/x/index.md:1: has its own `paginate.address`, so only page 1 gets a redirect; pages 2 onwards move with none: `/blog/p/2/` to `/x/p/2/`, `/blog/p/3/` to `/x/p/3/`
+note: content/index.md:4: mentions `/blog/p/2/`, which moves to `/x/p/2/` with no redirect, so the link breaks
+```
+
+A move that leaves a list too short to fill a numbered page is fine.
+When that page has redirects, such as `/news/page/3/` from an alias `/news/`, a note names the page and the redirects that go with it:
+
+```text
+note: content/blog/index.md:1: page 3 (`/blog/page/3/`) is no longer made, so its redirects go away: `/news/page/3/`
+```
+
+### Generate files
+
+A [`generate` file](@/guide/generate.md) whose pages' addresses depend on its place, such as `/:path/:slug/`, keeps its pages' previous addresses through `generate.prev_address`.
+`reuben mv` adds the previous form of the pattern to it, with `:path`, `:section` and `:filename` replaced by their values at the previous place.
+So do the file's date tokens when `generate.date` is unset, and `:title` when `generate.title` is unset.
+Here `content/team/member.md` has `address: /:path/:slug/` and `prev_address: /staff/:slug/`:
+
+```sh
+reuben mv content/team/member.md content/crew/member.md
+```
+
+```text
+moved content/team/member.md -> content/crew/member.md
+previous address pattern /team/:slug/ added to content/crew/member.md
+note: content/index.md:4: mentions `/team/alice/`, which moves to `/crew/alice/`
+```
+
+The file's `generate` table now ends with both patterns, since a `generate.prev_address` written as one pattern becomes a list:
+
+```yaml
+generate:
+  from: data.team
+  address: /:path/:slug/
+  title: name
+  prev_address: [/staff/:slug/, "/team/:slug/"]
+```
+
+A file whose `generate.prev_address` already gives each previous address gets nothing.
+A pattern in `generate.prev_address` whose redirects the move would change is replaced by its form at the previous place.
+Here `content/team/member.md` has `address: /:section/:slug/` and `prev_address: /:section/x/:slug/`:
+
+```text
+moved content/team -> content/people
+content/team/member.md:7: /:section/x/:slug/ -> ["/team/x/:slug/", "/team/:slug/"]
+previous address pattern /team/:slug/ added to content/people/member.md
+previous address pattern /:section/x/:slug/ replaced by /team/x/:slug/ in content/people/member.md
+dry run: nothing was changed
+```
+
+`reuben mv` writes `generate.prev_address` in YAML front matter, as a block or flow `generate` map with plain or quoted keys, and in TOML front matter, as a `[generate]` table, an inline table or dotted `generate.` keys.
+It keeps the rest of the file as it is.
+It refuses a form it can't edit safely, such as a `generate` map written through a YAML anchor, and names the patterns to add by hand, or to replace:
+
+```text
+error: `content/team/member.md` can't take the previous address patterns `/team/:slug/`, `/team/x/:slug/`: `generate` isn't written as a map; in `generate.prev_address`, replace `/:section/x/:slug/` with `/team/x/:slug/` and add `/team/:slug/` by hand and run `mv` again
+1 error; nothing was moved
+```
+
+`reuben mv` also notes text that names the previous address of a generated page, or of a numbered page 2 onwards, whose address the move changes, as it does for a moved page.
+
+### What stops a move of these pages
+
+When a site has a `generate` or paginated file, `reuben mv` makes its pages again with each moved page's front matter, slug and date at its new place, and checks them after the move, as a build would.
+So a destination `_dir.toml` that breaks an item or a list stops the move, and so does a page moved into a collection that a `generate` file reads, or a list that grows past a page, when a new page would clash with an existing page or redirect.
+`reuben mv` also refuses:
+
+- A move that would leave a generated page's previous address, or a redirect it has, with no redirect, naming the file and why.
+  That covers a `generate` file that doesn't move, such as one whose page a renamed collection member would give a new slug:
+
+  ```text
+  error: `content/print/post.md` makes pages whose addresses the move changes, such as `/print/hello/` to `/print/hi/`, with no redirect from them: `mv` adds previous address patterns only to a file it moves; move it by hand and accept that the previous addresses break
+  ```
+
+- A move after which a `generate` file would no longer make a page, naming each such page of the file in one problem, here for a member moved out of the collection:
+
+  ```text
+  error: `content/print/post.md` would no longer make its page at `/print/hello/` after the move, so that address would break; move it by hand and accept that it breaks
+  ```
+
+- A move after which an item's address no longer expands.
+
+An error on one item after the move, such as an empty slug, stops the move on its own, and it excuses only the page that item made, so `reuben mv` still reports the page of another item that the move loses.
+Only an error on the whole list, such as a `from` that names no list, excuses every page.
+A site whose only load errors are a `generate` or `paginate` file's item errors, such as an item with no title, can still be moved, and only such errors that the move brings stop it.
 
 ## Paths
 

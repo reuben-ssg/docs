@@ -163,6 +163,9 @@ Each message has one cause:
 
 There is no `_index.md` alias, so link to `index.md`.
 
+A source link to a [paginated file](@/guide/paginate.md) is to its page 1.
+A source link to a [`generate` file](@/guide/generate.md#link-to-a-generated-page) is an error, since the file has no page of its own, so link to the address of a page it makes, such as `/team/alice/`.
+
 The fragment check covers only the Markdown of a page.
 It doesn't cover `url_for()` results or links inside `markdown()` output, because that text can land anywhere on the page.
 A `markdown()` link is still resolved, and a missing file there is an error, but its `#fragment` isn't checked.

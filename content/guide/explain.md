@@ -1,6 +1,6 @@
 ---
 title: Explain a page
-weight: 15
+weight: 17
 description: List every name a page can use, with its value and the file and line that set it.
 ---
 
@@ -22,6 +22,7 @@ reuben explain /docs/order/
 
 The first form is the page's source path, the second is its path under `content/`, and the third is its URL.
 `reuben explain` finds a draft page too, without `--drafts`.
+It explains a draft as `reuben build --drafts` writes it, with collections that include drafts, and any other page as a build without drafts writes it.
 
 Add `--root <ROOT>` to explain a site in another folder, and `--env <name>` to merge `reuben.<name>.toml` over `reuben.toml` first, repeating it to merge several in order.
 
@@ -125,6 +126,9 @@ Each row after it has three columns: the name, its value, and its source.
 | `menu.toml:2`                     | A config key that an [included file](@/configuration.md#include-tables) set, at its line in that file. |
 | `computed`                        | Reuben set the value itself, such as `page.url` and `page.toc`.      |
 | `collection docs`                 | A collection. The value is its page count.                           |
+| `data.team (data/team.toml)`      | A generated page's `item` or `item_key`: the list it comes from, and its file. |
+| `item.name (data/team.toml)`      | A generated page's `page.title` or `page.date`, set from the item's field by `generate.title` or `generate.date`. |
+| `paginate over collections.blog`  | A paginated page's `pager`, and the list it splits.                  |
 | `folder script content/shared/cards.rhai (content/blog/_dir.toml)` | A [folder script](@/guide/folder-scripts.md#explain-a-page), and the `_dir.toml` that names it. |
 | `built-in`                        | A built-in helper.                                                   |
 
@@ -135,6 +139,7 @@ Each group of rows tells you something:
 - `site.*` rows hold the site's title, base URL, and each `params` value.
 - `data.*` rows hold one row for each data file, and for each [data script](@/guide/data.md).
 - `collections.*` rows list each [collection](@/guide/collections.md) with its page count.
+- `item` and `item_key` rows appear on a [generated page](@/guide/generate.md), and a `pager` row on a [paginated page](@/guide/paginate.md).
 - Rows with no prefix are variables from the page's [sidecar script](@/guide/sidecars.md), such as `cheapest`, or from its folder scripts.
 - `scripts` rows list the [folder scripts](@/guide/folder-scripts.md) the page runs, in order, as in `1 of 3`.
 - `name/arity` rows are functions the page can call.
@@ -185,6 +190,82 @@ Found 1 error in 1 file
 ```
 
 The sidecar's variables are missing from the list, because the sidecar failed.
+
+## Explain generated and paginated pages
+
+A [`generate` file](@/guide/generate.md) builds no page of its own, so `reuben explain` of its path lists the pages it makes, each with its address, and then explains the first of them that a build without drafts writes.
+For the team members in [Generate pages](@/guide/generate.md#make-a-page-for-each-item), `reuben explain team/member.md` prints:
+
+```text
+content/team/member.md makes 2 pages from data.team:
+  alice  /team/alice/
+  bob    /team/bob/
+
+content/team/member.md (/team/alice/)
+
+page.title        "Alice"                                                                 item.name (data/team.toml)
+page.draft        false                                                                   computed
+page.url          "/team/alice/"                                                          computed
+page.path         "team/member.md"                                                        computed
+page.slug         "alice"                                                                 computed
+page.collection   ""                                                                      computed
+page.collections  []                                                                      computed
+page.toc          []                                                                      computed
+site.title        ""                                                                      computed
+site.base_url     "/"                                                                     computed
+data.team         #{2 keys}                                                               data/team.toml
+item              #{"name": "Alice", "role": "Slicer"}                                    data.team (data/team.toml)
+item_key          "alice"                                                                 data.team (data/team.toml)
+helpers           raw, escape, markdown, sort_by, load_data, url_for, format_date, asset  built-in
+```
+
+`page.title` comes from the item's `name`, which `generate.title` names, not from the file's front matter.
+`item` and `item_key` name the list they come from and its file, such as `data.team (data/team.rhai)` for a [data script](@/guide/data.md#data-scripts), or `collections.blog (content/blog/hello.md)`, with the member's own file, for a collection.
+A sidecar or folder script that declares `item` again is listed in its place.
+
+To explain one generated page, give its address, as in `reuben explain /team/bob/`.
+`reuben explain /` is always the home page, even beside a `generate` file whose folder sorts before it.
+
+A page that only `reuben build --drafts` writes is marked `(draft)` and counted apart:
+
+```text
+content/print/post.md makes 2 pages (1 more with --drafts) from collections.blog:
+  blog   /print/blog/
+  hello  /print/hello/
+  rye    /print/rye/  (draft)
+```
+
+When some items make no page, such as items with no title, the first line says how many items the list has, and the errors on those items follow the list of names:
+
+```text
+content/team/member.md makes 1 page from 3 items in data.team:
+  alice  /team/alice/
+```
+
+An error on one item is shown only for that item's page, or for its file when the item makes no page.
+A file whose list is empty says it makes no pages and is explained itself, with no address after its name:
+
+```text
+content/n.md makes no pages from data.none
+
+content/n.md
+```
+
+A [paginated file](@/guide/paginate.md)'s path lists each page with its address, and then explains page 1, with a `pager` row:
+
+```text
+content/blog/index.md makes 3 pages (1 more with --drafts) from collections.blog:
+  page 1  /blog/
+  page 2  /blog/page/2/
+  page 3  /blog/page/3/
+  page 4  /blog/page/4/  (draft)
+```
+
+```text
+pager             #{10 keys}                                                              paginate over collections.blog
+```
+
+To explain another page, give its address, as in `reuben explain /blog/page/2/`.
 
 ## When no page matches
 
