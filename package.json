@@ -9,7 +9,7 @@
     "dev": "reuben serve"
   },
   "devDependencies": {
-    "@reuben-ssg/reuben": "0.8.0",
+    "@reuben-ssg/reuben": "0.8.1",
     "wrangler": "4.164.0"
   }
 }
