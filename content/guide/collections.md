@@ -250,6 +250,7 @@ Each page in `.pages` is a map of the page's fields:
 | `collection`  | The name of the collection of the page's top-level folder.                     |
 | `collections` | The names of every collection the page is in, sorted.                          |
 | `toc`         | The page's headings.                                                           |
+| `terms`       | The page's terms in each [taxonomy](@/guide/taxonomies.md#link-a-page-to-its-terms), new in Reuben 0.9. |
 
 Any other front matter field, such as `tags`, is in the map too.
 A collection holds the pages that are in the build, so a draft page isn't in any collection unless you build with `--drafts`.

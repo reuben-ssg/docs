@@ -54,6 +54,9 @@ An include doesn't see the page that calls it, so pass what it needs:
 {{ include("callout.md", #{ type: "tip", text: "Page: **" + page.title + "**" }) }}
 ```
 
+An include doesn't see `collections` either, so pass the part it needs, as in `include("list.md", #{ posts: collections.blog.pages })`.
+From Reuben 0.9, you can pass a collection itself, or a term's `pages`, inside a map or not, and it arrives as its list of pages.
+
 Because an include sees only its parameters, `site` and `data`, Reuben renders it once for each different set of parameters, however many pages call it.
 
 ## Leave a parameter empty

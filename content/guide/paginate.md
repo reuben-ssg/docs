@@ -106,7 +106,7 @@ A page that isn't paginated has no `pager`, and a block that reads it fails with
 
 | Key       | Required | What it does                                                                      |
 | --------- | -------- | --------------------------------------------------------------------------------- |
-| `from`    | yes      | The list, as `data.<key>[.<key>…]` or `collections.<name>`, as for [`generate`](@/guide/generate.md#the-generate-table). |
+| `from`    | yes      | The list, as `data.<key>[.<key>…]`, `collections.<name>` or `taxonomies.<name>`, as for [`generate`](@/guide/generate.md#the-generate-table). |
 | `size`    | yes      | How many items each page shows, a whole number of at least 1.                      |
 | `address` | no       | The pattern for the addresses of pages 2 onwards. It must hold `:number`.         |
 
@@ -115,6 +115,7 @@ A `paginate` table is an error in a `_dir.toml`, on a template, on `404.md`, and
 
 A collection's items come in the collection's `sort` order, as `collections.<name>.pages` lists them.
 An array in `data` gives its items in order, and a map gives its entries' values in key order.
+A taxonomy, new in Reuben 0.9, gives its terms in slug order, counting the terms in the build, for an [index of terms](@/guide/taxonomies.md#split-an-index-of-terms) split into pages.
 
 ## What pager holds
 
@@ -122,7 +123,7 @@ Every page of a paginated file, page 1 included, sees `pager` in its blocks, sid
 
 | Field    | What it holds                                                                 | Page 1 of the blog above |
 | -------- | ----------------------------------------------------------------------------- | ------------------------ |
-| `items`  | The page's items. A collection's items are maps, as `collections.<name>.pages` lists them. | Post 5 and Post 4 |
+| `items`  | The page's items. A collection's items are maps, as `collections.<name>.pages` lists them, and a taxonomy's are [term maps](@/guide/taxonomies.md#what-a-term-holds). | Post 5 and Post 4 |
 | `number` | The page's number, from 1.                                                    | `1`                      |
 | `count`  | How many pages there are.                                                     | `3`                      |
 | `size`   | How many items each page shows, from `paginate.size`.                         | `2`                      |
@@ -173,7 +174,7 @@ error: content/a.md: page 1 is at `/a.html`, which pages 2 onwards can't follow,
 
 ## Drafts
 
-A draft member of a collection counts only in a build with drafts.
+A draft member of a collection, and a term that only drafts carry, counts only in a build with drafts.
 Add two draft posts to the blog above, and its seven posts fill four pages, so page 4, which only the drafts make, is built only with `--drafts`.
 With `--drafts`, the draft members count in `pager.total`, `pager.count`, `pager.last` and `pager.urls` too.
 

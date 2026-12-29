@@ -1,6 +1,6 @@
 ---
 title: Explain a page
-weight: 17
+weight: 18
 description: List every name a page can use, with its value and the file and line that set it.
 ---
 
@@ -140,6 +140,8 @@ Each group of rows tells you something:
 - `data.*` rows hold one row for each data file, and for each [data script](@/guide/data.md).
 - `collections.*` rows list each [collection](@/guide/collections.md) with its page count.
 - `item` and `item_key` rows appear on a [generated page](@/guide/generate.md), and a `pager` row on a [paginated page](@/guide/paginate.md).
+- From Reuben 0.9, `page.terms` is among the computed fields on every page, and a [term page](@/guide/taxonomies.md)'s `item` and `item_key` name `taxonomies.<name> (content)` as their source.
+  `taxonomies` itself gets no row.
 - Rows with no prefix are variables from the page's [sidecar script](@/guide/sidecars.md), such as `cheapest`, or from its folder scripts.
 - `scripts` rows list the [folder scripts](@/guide/folder-scripts.md) the page runs, in order, as in `1 of 3`.
 - `name/arity` rows are functions the page can call.

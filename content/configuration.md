@@ -30,6 +30,7 @@ Found 1 error in 1 file
 | `theme`       | path             | none         | A folder of layouts, modules, includes, and static files.            |
 | `params`      | table            | empty        | Your own values, available to scripts as `site.params`.              |
 | `collections` | table of tables  | none         | Settings for the top-level folders of `content/`, and extra collections. |
+| `taxonomies`  | table of tables  | none         | Front matter fields whose values are terms, such as tags. New in 0.9. |
 | `sitemap`     | true or false    | `false`      | Whether Reuben writes `sitemap.xml`.                                 |
 | `trailing_slash` | true or false | `true`      | Whether page addresses end in `/` or are served from `.html` files.  |
 | `css`         | table            | see below    | How Reuben processes CSS files.                                      |
@@ -112,7 +113,8 @@ where = "page.featured == true"
 
 An extra collection can't set `layout`, since a page's layout comes from its top-level folder's collection.
 A collection set up in `[collections]` always exists, with no pages when nothing matches.
-`where` sees only `page`, without `toc` and `collections`, and only Rhai's own functions.
+`where` sees only `page`, without `toc`, `collections` and `terms`, and only Rhai's own functions.
+A taxonomy field, such as `page.tags`, is there as the page writes it.
 
 If two collections end up with the same name, Reuben reports an error naming both:
 
@@ -121,6 +123,58 @@ error: reuben.toml: config: two collections are named "posts": `[collections.blo
 ```
 
 [Collections](@/guide/collections.md#errors) lists the other errors.
+
+### taxonomies
+
+`[taxonomies]` is new in Reuben 0.9.
+
+Each `[taxonomies.<name>]` table makes the front matter field `<name>` a taxonomy, whose values are terms, such as tags or categories.
+[Tags and categories](@/guide/taxonomies.md) shows how to build a page for each term and link to it.
+
+```toml
+[taxonomies.tags]
+sort = "-date"
+
+[taxonomies.categories]
+
+[taxonomies.tags.slugs]
+"C++" = "cpp"
+"C#" = "csharp"
+```
+
+| Key     | What it does                                                                                              |
+| ------- | --------------------------------------------------------------------------------------------------------- |
+| `sort`  | The page field that orders each term's pages, read as a collection's `sort` is. Put `-` before the name for descending order. Pages that tie, and every page when `sort` isn't set, are ordered by path. |
+| `slugs` | A table from a term, as pages write it, to its slug, for a term whose slug the usual rule gets wrong or can't make. |
+
+Both keys are optional, so an empty table declares a taxonomy.
+A table under it, such as `[taxonomies.tags.slugs]` alone, declares it too.
+Taxonomies are set only in site configuration, meaning `reuben.toml`, its includes and environment files, never in a `_dir.toml` or front matter.
+
+The name can hold only letters, digits, `_` and `-`.
+It can't be a field Reuben reads: `title`, `draft`, `description`, `date`, `layout`, `weight`, `slug`, `address`, `aliases`, `prev_address`, `modules`, `generate`, `paginate` and `terms`.
+A `slugs` key is matched against each trimmed entry exactly, so it can't be empty or have spaces around it.
+A `slugs` value must be a valid slug of at most 200 bytes, already slugified, so that `"Go" = "Go Lang"` is an error that suggests `go-lang`.
+
+Reuben reports every problem in `[taxonomies]` in one run:
+
+```text
+error: reuben.toml: config: `taxonomies."my tags"`: a taxonomy name must be letters, digits, `_` and `-`, not `my tags`
+error: reuben.toml: config: `taxonomies.tags.feed`: unknown field `feed`, expected `sort` or `slugs`
+error: reuben.toml: config: `taxonomies.tags.slugs." Rust "`: each page's terms are trimmed, so one with spaces around it never matches; use `Rust`
+error: reuben.toml: config: `taxonomies.tags.slugs."C#"`: `c/sharp` isn't a valid slug, as a slug can't contain `/`
+error: reuben.toml: config: `taxonomies.tags.slugs.Go`: `Go Lang` isn't slugified; use `go-lang`
+error: reuben.toml: config: `taxonomies.title`: `title` is a front matter field Reuben reads, so it can't be a taxonomy
+Found 6 errors in 1 file
+```
+
+Every build warns about a `slugs` entry that no page uses:
+
+```text
+warning: reuben.toml: `taxonomies.tags.slugs.Golang` maps a term no page uses
+```
+
+Declaring `categories` changes what the [`:categories` address token](@/guide/taxonomies.md#categories-in-addresses) gives, so it can move pages that use it.
 
 ### sitemap
 
@@ -588,6 +642,13 @@ Reuben passes it to scripts untouched, so `tags` in the example above becomes `p
 Scripts read `page.slug`, but not `page.address`, `page.aliases` or `page.prev_address`.
 `generate` and `paginate` must be tables, and scripts can't read them as `page.generate` or `page.paginate`, so a field of your own with either name, such as `generate: true`, is an error; rename it.
 
+A field that `reuben.toml` declares as a [taxonomy](#taxonomies), such as `tags`, must be a list of text or numbers, and scripts still read it as written, as `page.tags`.
+From Reuben 0.9, `terms` holds the page's terms, so a field of your own named `terms`, in front matter or a `_dir.toml`, is an error; rename it:
+
+```text
+error: content/blog/t.md: `terms` is the page's terms, which Reuben gives as `page.terms`; rename a field of your own that uses the name
+```
+
 Reuben also sets some names itself, and they win over front matter of the same name:
 
 | Name              | What it holds                                                         |
@@ -598,6 +659,7 @@ Reuben also sets some names itself, and they win over front matter of the same n
 | `page.collection` | The name of the collection of the page's top-level folder, or an empty string for none. |
 | `page.collections` | The names of every collection the page is in, sorted.               |
 | `page.toc`        | The page's headings, as a list.                                       |
+| `page.terms`      | The page's terms in each [taxonomy](@/guide/taxonomies.md#link-a-page-to-its-terms), by taxonomy name. New in 0.9. |
 
 To format a date, call the `format_date` helper in a Rhai block, as in `{{ format_date(page.date, "%B %Y") }}`.
 For `date: 2024-03-01`, that block outputs `March 2024`.
@@ -654,6 +716,7 @@ A `title` can come from a `_dir.toml`, so pages in that folder don't need their 
 `address` and `prev_address` in a `_dir.toml` are patterns for every Markdown page below it, as [Page addresses](@/guide/addresses.md#give-a-folder-an-address-pattern) and [Redirects](@/guide/redirects.md#redirect-a-folder-with-prev_address) describe.
 `slug` and `aliases` each name one page, so setting either in a `_dir.toml` is an error.
 So are `generate` and `paginate`, which only a page's own front matter can set.
+A taxonomy field, such as `tags = ["Guide"]`, tags every page below the `_dir.toml`, and Reuben checks it on the `_dir.toml` itself, even with no page below it.
 
 `modules` and `scripts` are the exceptions.
 `scripts` names [folder scripts](@/guide/folder-scripts.md), and each `_dir.toml` adds its list to the ones above it, so the outermost folder's scripts run first.

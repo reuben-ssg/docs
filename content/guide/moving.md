@@ -1,6 +1,6 @@
 ---
 title: Move pages and files
-weight: 15
+weight: 16
 description: Move a page, a folder or a static file with reuben mv, which rewrites every link to it and keeps its previous address working.
 ---
 
@@ -176,6 +176,13 @@ It checks the moved site as the build checks it, with and without drafts, so the
 
 - A source path, or a relative include or module name, in a script or a block, such as `url_for("@/blog/hello.md")` in a layout.
   `mv` doesn't rewrite scripts, so change these by hand first.
+- From Reuben 0.9, a move that leaves a [term](@/guide/taxonomies.md) with no page that carries it, such as a move of a term's only page to the top of `content/`, which would remove the term's page:
+
+  ```text
+  error: `content/tags/term.md` would no longer make its page at `/tags/c/` after the move, as no page would carry the `tags` term "C++"; keep a page that carries it, or redirect that address in `static/_redirects`
+  ```
+
+  `mv` also checks each moved page's taxonomy fields at its new place, where a `_dir.toml` may set them.
 - A moved static file's address in a place `mv` can't rewrite, such as a stylesheet, `_headers`, a `data/` file or a config file:
 
   ```text

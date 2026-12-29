@@ -136,6 +136,7 @@ Every block on a page can read these names:
 | `site`        | The site's `title`, `base_url`, and `params`.                           |
 | `data`        | The files in `data/`. Refer to [Data](@/guide/data.md).                     |
 | `collections` | Every collection. Refer to [Collections](@/guide/collections.md).           |
+| `taxonomies`  | Every taxonomy's terms, new in Reuben 0.9. Refer to [Tags and categories](@/guide/taxonomies.md#list-every-term). |
 | `item`, `item_key` | On a [generated page](@/guide/generate.md#what-a-generated-page-sees) only, the item it is built from and its key. |
 | `pager`       | On a [paginated page](@/guide/paginate.md#what-pager-holds) only, the page's items and the links between its pages. |
 
@@ -155,7 +156,7 @@ A block can also use the variables the page's [sidecar script](@/guide/sidecars.
 
 ## Read-only names
 
-`page`, `site`, `data`, `collections`, `item` and `pager` are constants: code can read them, but not change them.
+`page`, `site`, `data`, `collections`, `taxonomies`, `item` and `pager` are constants: code can read them, but not change them.
 That holds in every block, sidecar, folder script, layout, include and data script.
 These are all errors:
 
@@ -190,6 +191,8 @@ tags.sort();
 ```
 
 The copy is yours to change, and `data` and `page` stay as they were for every other block and page.
+The same goes for `page.terms` and `taxonomies`, as in `let tags = taxonomies.tags; tags.sort(|a, b| b.count - a.count);`.
+A term's `pages` and a collection are lists you can't change in place, so copy them as lists with `.pages` first, as in `let p = item.pages.pages; p[0].title = "New";`.
 A script's own constants are read-only in the same way: `const X = #{ a: 1 }; X.b = 2` is an error that says to copy it first, and so is `X.sort()`.
 An error for a value that Rhai names no constant for, such as `this` in a function called on part of `data`, says the value is read-only and to copy it first.
 

@@ -5,7 +5,7 @@ description: Build one page for each item of a data list or a collection, from o
 ---
 
 A `generate` table in a page's front matter turns the file into a pattern.
-Reuben builds one page from it for each item of a list, such as each person in a data file or each post in a collection.
+Reuben builds one page from it for each item of a list, such as each person in a data file, each post in a collection or each tag.
 Use it for pages that share their text and layout and differ only in their data, such as a page for each team member, product or release.
 
 ## Make a page for each item
@@ -66,7 +66,7 @@ It isn't in its folder's [collection](@/guide/collections.md), and "Built 3 page
 
 | Key            | Required | What it does                                                                          |
 | -------------- | -------- | ------------------------------------------------------------------------------------- |
-| `from`         | yes      | The list, as `data.<key>[.<key>…]` or `collections.<name>`.                           |
+| `from`         | yes      | The list, as `data.<key>[.<key>…]`, `collections.<name>` or `taxonomies.<name>`.      |
 | `address`      | yes      | The pattern for each page's address.                                                  |
 | `slug`         | no       | The item field that holds each page's slug.                                           |
 | `title`        | no       | The item field that holds each page's title. Without it, each page has the file's `title`. |
@@ -78,15 +78,20 @@ The keys and the collection name in `from` can hold only letters, digits, `_` an
 
 ## Where the items come from
 
-`from` names one of three kinds of list:
+`from` names one of four kinds of list:
 
 | List                          | Each item                          | `item_key`                                 |
 | ----------------------------- | ---------------------------------- | ------------------------------------------ |
 | An array in `data`            | An item of the array, in order.    | Its index, from 0.                         |
 | A map in `data`               | An entry's value, in key order.    | The entry's key.                           |
 | `collections.<name>`          | A member of the collection.        | The member's path under `content/`, such as `blog/hello.md`. |
+| `taxonomies.<name>`           | A term of the taxonomy, in slug order. | The term's slug.                        |
 
 A map in a data file, such as `data/team.toml` above, gives one page for each of its keys.
+
+`taxonomies.<name>` is new in Reuben 0.9.
+It gives one page for each term of a [taxonomy](@/guide/taxonomies.md) that `reuben.toml` declares, and each item is a map of the term's `name`, `slug`, `url`, `count` and `pages`.
+[Tags and categories](@/guide/taxonomies.md#make-a-page-for-each-term) shows a page for each tag.
 
 ### Slugs
 
@@ -95,9 +100,10 @@ Reuben takes it from the first of these that applies:
 
 1. The item field that `generate.slug` names, which must be text or a number.
 2. A map entry's key.
-3. A collection member's slug.
+3. A collection member's slug, or a term's slug.
 4. The item itself, when it is text or a number, as in a list of tags.
 
+Over a taxonomy, `generate.slug` is an error, since each term's page must have the term's slug.
 An array of maps has no slug of its own, so it needs `generate.slug`.
 Without it, each item is an error:
 
@@ -158,14 +164,16 @@ Reuben builds `dist/releases/2024/v1/index.html` and `dist/releases/2025/v2/inde
 <p>First release (v1, item_key 0) came out on May 1, 2024.</p>
 ```
 
+Over a taxonomy, `generate.title` and `generate.date` can name only `name` and `slug`, since a term's `url`, `count` and `pages` are known only once its page renders.
+
 ## What a generated page sees
 
 A generated page's blocks, sidecar, folder scripts and layout see two names that other pages don't have:
 
 | Name       | What it holds                                                                                   |
 | ---------- | ----------------------------------------------------------------------------------------------- |
-| `item`     | The item the page is built from. For a collection, the member as `collections.<name>.pages` lists it, `summary` included. |
-| `item_key` | The item's map key, its array index from 0, or the member's path under `content/`.              |
+| `item`     | The item the page is built from. For a collection, the member as `collections.<name>.pages` lists it, `summary` included. For a taxonomy, the [term](@/guide/taxonomies.md#what-a-term-holds). |
+| `item_key` | The item's map key, its array index from 0, the member's path under `content/`, or the term's slug. |
 
 An [include](@/guide/includes.md) sees them only when they are passed to it, as in `include("card.md", #{ person: item })`.
 `item` and `item_key` are read-only, as `page` and `data` are, which [Rhai blocks](@/guide/rhai-blocks.md#read-only-names) explains.
@@ -202,7 +210,7 @@ The `<main>` of `dist/print/hello/index.html` holds:
 
 ## Drafts
 
-A generated page is a draft when its file is a draft, or when its collection member is.
+A generated page is a draft when its file is a draft, when its collection member is, or when every page that carries its term is.
 Like any draft, it is built only with `--drafts`, so in the site above, `/print/rye/` is built only by `reuben build --drafts`.
 `reuben build` counts it with the drafts it skipped.
 
@@ -304,11 +312,13 @@ error: content/g.md (item "bob"): the item has no field `name`, which `generate.
 error: content/p.md: item [3] of `data.people`: `slug` "a/b" can't contain `/`
 error: content/p.md (item "ada"): item [1] of `data.people`: it has the same slug as item [0]; each item needs a slug of its own
 error: content/p.md (item "x"): can't read the item's `when` "soon" as a date for `generate.date`
+error: content/t.md: `from`: there is no taxonomy `tag`; the taxonomies are `categories` and `tags`
 ```
 
 These are errors:
 
-- A `from` that names nothing, or a value that isn't an array or a map, and a collection that doesn't exist.
+- A `from` that names nothing, or a value that isn't an array or a map, and a collection or taxonomy that doesn't exist.
+- Over a taxonomy, `generate.slug`, a `generate.title` or `generate.date` that names `count`, `url` or `pages`, and a second `generate` file over the same taxonomy.
 - An item whose slug, title or date is missing, of the wrong type, or not a valid slug or date, an item whose title is empty, and an item whose address doesn't expand.
 - An item whose slug another item already has, which builds no page.
 - Two items that build to one file, or an item and another page, which is the usual collision error, naming each by its file and item.

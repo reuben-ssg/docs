@@ -109,6 +109,8 @@ categories: [Food, Sour Things]
 | `:path`       | The page's folder under `content/`.                                | `blog/recipes`        |
 | `:categories` | Each entry of the page's `categories` field, slugified, joined by `/`. | `food/sour-things` |
 
+From Reuben 0.9, with `[taxonomies.categories]` declared, `:categories` gives the page's category slugs as that [taxonomy](@/guide/taxonomies.md#categories-in-addresses) makes them, each once, and its `slugs` table applies.
+
 Slugifying lower-cases the text, drops accents, and turns the letters that have none into plain ones, such as `ß` into `ss`, `ø` into `o` and `æ` into `ae`.
 Then each run of other characters becomes one `-`, and a `-` at either end is dropped.
 

@@ -30,6 +30,7 @@ The pages build on each other, so read them in this order the first time:
 12. [Move to pretty addresses](@/guide/pretty-addresses.md) moves a site from `.html` addresses to ones that end in `/`.
 13. [Generate pages](@/guide/generate.md) builds one page for each item of a data list or a collection, from one file.
 14. [Paginate a list](@/guide/paginate.md) splits a long list across numbered pages.
-15. [Move pages and files](@/guide/moving.md) moves a page, a folder or a static file with `reuben mv`, rewriting every link to it.
-16. [Checks](@/guide/checks.md) warn about accessibility problems in your pages and likely mistakes in your scripts.
-17. [Explain a page](@/guide/explain.md) shows every name a page can use and the file that set it.
+15. [Tags and categories](@/guide/taxonomies.md) gathers terms from a front matter list, with a page for each term and links to it.
+16. [Move pages and files](@/guide/moving.md) moves a page, a folder or a static file with `reuben mv`, rewriting every link to it.
+17. [Checks](@/guide/checks.md) warn about accessibility problems in your pages and likely mistakes in your scripts.
+18. [Explain a page](@/guide/explain.md) shows every name a page can use and the file that set it.

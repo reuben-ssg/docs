@@ -1,6 +1,6 @@
 ---
 title: Checks
-weight: 16
+weight: 17
 description: The accessibility and script rules Reuben checks, where each one runs, and how to switch each one off or on.
 ---
 
@@ -209,6 +209,7 @@ The rule knows every front matter key of every page, drafts included, every fiel
 A field counts as known when any page has it, so `page.hero` doesn't warn on a page without a `hero`.
 It warns at the read, once, however many pages run that code, so a typo in a layout is one warning, not one per page.
 It never warns about a field read through `item` on a [generated page](@/guide/generate.md) or through `pager` on a [paginated page](@/guide/paginate.md), whose fields come from the list rather than from a page.
+From Reuben 0.9, it knows `page.terms`, so `page.terms.tags` doesn't warn on a page without tags.
 
 A read that the script guards doesn't warn.
 These reads are all guarded:

@@ -68,6 +68,7 @@ A layout reads the same names as a page's blocks, and one more:
 | `site`        | The site's `title`, `base_url`, and `params`.                             |
 | `data`        | The files in `data/`. Refer to [Data](@/guide/data.md).                       |
 | `collections` | Every collection. Refer to [Collections](@/guide/collections.md).             |
+| `taxonomies`  | Every taxonomy's terms, new in Reuben 0.9. Refer to [Tags and categories](@/guide/taxonomies.md#list-every-term). |
 
 A layout also sees every variable the page's [sidecar script](@/guide/sidecars.md) and setup blocks created, and it can call the [modules](@/guide/modules.md) the page binds, every built-in helper, and `include()`.
 
